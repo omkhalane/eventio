@@ -1,6 +1,5 @@
 import { closeDb, db, events, sql } from '@eventio/db';
 import { mkdir, readFile, writeFile, rename } from 'node:fs/promises';
-import { fileURLToPath } from 'node:url';
 import { buildEventResponse } from '../../../api/src/lib/query.js';
 
 const root = new URL('../../../../', import.meta.url);
@@ -39,7 +38,7 @@ async function publish() {
     id: events.id, slug: events.slug, title: events.title, description: events.description, shortDescription: events.shortDescription,
     platform: events.platform, platformEventId: events.platformEventId, sourceUrl: events.sourceUrl,
     bannerImage: events.bannerImage, thumbnailImage: events.thumbnailImage, mode: events.mode, category: events.category,
-    subcategory: events.subcategory, startDate: events.startDate, endDate: events.endDate, timezone: events.timezone,
+    subcategory: events.subcategory, startDate: events.startDate, endDate: events.endDate, registrationDeadline: events.registrationDeadline, timezone: events.timezone,
     isFree: events.isFree, price: events.price, location: events.location, city: events.city, country: events.country,
     organizerName: events.organizerName, organizerLogo: events.organizerLogo, organizerUrl: events.organizerUrl,
     tags: events.tags, skills: events.skills, eligibility: events.eligibility, prizes: events.prizes,
@@ -75,6 +74,10 @@ async function prune() {
   for (const candidate of candidates) {
     const result = await db.execute(sql`DELETE FROM events WHERE id = ${candidate.id}::uuid AND slug = ${candidate.slug} AND updated_at::text IS NOT DISTINCT FROM ${candidate.version} AND end_date = ${candidate.end}::timestamptz AND end_date < now() RETURNING id`);
     removed += result.length;
+  }
+  if (removed) {
+    try { await db.execute(sql`VACUUM (ANALYZE) events`); }
+    catch (error) { console.warn('Vacuum unavailable; PostgreSQL autovacuum can reclaim reusable space', error); }
   }
   console.warn(JSON.stringify({ removed, candidates: candidates.length }));
 }

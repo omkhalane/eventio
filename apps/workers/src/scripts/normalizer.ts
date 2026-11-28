@@ -34,13 +34,16 @@ export function normalizeEvent(raw: any, platform: string, sourceUrl: string): N
       base.isFree = true;
       base.sourceUrl = sourceUrl || `https://leetcode.com/contest/${raw.titleSlug}`;
     } else if (platform === 'hackerrank') {
-      base.title = raw.title || 'HackerRank Challenge';
+      base.title = raw.title || '';
+      base.startDate = raw.startTime;
+      base.endDate = raw.endTime;
+      base.description = raw.description;
       base.category = 'competitive_programming';
       base.mode = 'online';
       base.isFree = true;
-      base.sourceUrl = sourceUrl || 'https://www.hackerrank.com/challenges';
+      base.sourceUrl = sourceUrl || raw.canonicalUrl || '';
     } else if (platform === 'unstop' || platform === 'devpost' || platform === 'devfolio') {
-      base.title = raw.title || platform;
+      base.title = raw.title || '';
       base.platformEventId = raw.id?.toString() || raw.slug || raw.uuid;
       base.description = raw.description || raw.detailText || raw.listingText;
       base.shortDescription = raw.shortDescription;
@@ -56,7 +59,7 @@ export function normalizeEvent(raw: any, platform: string, sourceUrl: string): N
       base.location = raw.location;
     } else {
       // atcoder, codechef, geeksforgeeks, mlh
-      base.title = raw.title || platform;
+      base.title = raw.title || '';
       base.platformEventId = raw.id?.toString() || raw.contestCode;
       base.description = raw.description || raw.listingText || raw.pageText;
       base.startDate = raw.startTime ? new Date(raw.startTime).toISOString() : undefined;

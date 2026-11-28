@@ -120,3 +120,6 @@ dev.log
 
 # Agent Context
 .codex/
+
+# Local archive deletion ledger (never commit)
+.eventio-prune.json

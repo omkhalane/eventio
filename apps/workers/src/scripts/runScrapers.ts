@@ -5,6 +5,8 @@ import { scrapeAtcoder } from '../../../../packages/scraper-core/src/atcoder.js'
 import { scrapeCodechef } from '../../../../packages/scraper-core/src/codechef.js';
 import { scrapeDevpost } from '../../../../packages/scraper-core/src/devpost.js';
 import { scrapeGeeksforgeeks } from '../../../../packages/scraper-core/src/geeksforgeeks.js';
+import { scrapeHackerrank } from '../../../../packages/scraper-core/src/hackerrank.js';
+import { NormalizedEventSchema } from '../../../../packages/scraper-core/src/schema.js';
 import { scrapeMlh } from '../../../../packages/scraper-core/src/mlh.js';
 import { scrapeUnstop } from '../../../../packages/scraper-core/src/unstop.js';
 import { normalizeEvent } from './normalizer.js';
@@ -21,6 +23,7 @@ const scrapers: Record<string, () => Promise<any[]>> = {
   devpost: scrapeDevpost,
   geeksforgeeks: scrapeGeeksforgeeks,
   mlh: scrapeMlh,
+  hackerrank: scrapeHackerrank,
   unstop: scrapeUnstop,
   codeforces: async () => {
     const result = await request('https://codeforces.com/api/contest.list');
@@ -43,7 +46,8 @@ const date = (value?: string | null) => {
   return Number.isFinite(result.getTime()) ? result : null;
 };
 const identity = (url: string) => {
-  const parsed = new URL(url);
+  let parsed: URL;
+  try { parsed = new URL(url); } catch { return url; }
   parsed.hash = '';
   parsed.search = '';
   return parsed.href.replace(/\/$/, '');
@@ -69,7 +73,10 @@ async function run(platform: string, archived: Map<string, any>) {
   const byId = new Map(existing.filter(row => row.platformEventId).map(row => [row.platformEventId, row.slug]));
   const seen = new Set<string>();
   for (const raw of rawEvents) {
-    const valid = normalizeEvent(raw.rawPayload || raw, platform, raw.sourceUrl || raw.url || raw.canonicalUrl || '');
+    if (!raw || typeof raw !== 'object') { invalid++; continue; }
+    const result = NormalizedEventSchema.safeParse(normalizeEvent(raw.rawPayload || raw, platform, raw.sourceUrl || raw.url || raw.canonicalUrl || ''));
+    if (!result.success) { invalid++; continue; }
+    const valid = result.data;
     const startDate = date(valid.startDate), endDate = date(valid.endDate);
     let url: string;
     try {
