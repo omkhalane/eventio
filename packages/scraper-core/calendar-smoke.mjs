@@ -24,7 +24,7 @@ try {
     });
     await page.goto(origin + '/calendar');
     await page.getByRole('status').getByText('1 events available across all dates').waitFor();
-    await page.getByText('Calendar smoke contest', {exact:true}).first().waitFor();
+    await page.locator('[data-main-calendar]').getByText('Calendar smoke contest', {exact:true}).first().waitFor();
     if (viewport.width < 768) await page.getByRole('button', {name:'Open menu'}).click();
     await page.getByRole('button', {name:'Settings',exact:true}).click();
     const settings = page.getByRole('dialog', {name:'Settings'});
@@ -37,7 +37,7 @@ try {
     assert.notEqual(dark, light);
     await settings.getByRole('button', {name:'list',exact:true}).click();
     await settings.getByRole('button', {name:'Close settings'}).last().click();
-    await page.getByText('Calendar smoke contest', {exact:true}).first().waitFor();
+    await page.locator('[data-main-calendar]').getByText('Calendar smoke contest', {exact:true}).first().waitFor();
     await page.reload();
     await page.getByRole('button', {name:'List',exact:true}).waitFor();
     assert.equal(await page.getByRole('button', {name:'List',exact:true}).getAttribute('aria-pressed'), 'true');
