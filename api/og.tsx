@@ -1,42 +1,25 @@
-import React from 'react';
+import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { ImageResponse } from '@vercel/og';
+import React from 'react';
 
-export const config = {
-  runtime: 'edge',
-};
+import { buildEventResponse, getEventBySlug } from '../apps/api/src/lib/query.js';
 
-export default async function handler(req: Request) {
+export default async function handler(req: VercelRequest, response: VercelResponse) {
   try {
-    const { searchParams, origin } = new URL(req.url);
-    const slug = searchParams.get('slug');
+    const slug = typeof req.query.slug === 'string' ? req.query.slug : '';
+    if (!slug || slug.length > 250) return response.status(400).send('Missing or invalid slug');
 
-    if (!slug) {
-      return new Response('Missing slug', { status: 400 });
-    }
-
-    // Fetch event data from the API
-    const apiUrl = `${origin}/api/v1/events/${slug}`;
-    console.log(`Fetching event data from: ${apiUrl}`);
-    
-    const res = await fetch(apiUrl);
-    
-    if (!res.ok) {
-      console.error(`API returned ${res.status}: ${await res.text()}`);
-      return new Response('Event not found or API error', { status: 404 });
-    }
-
-    const contentType = res.headers.get('content-type');
-    if (!contentType || !contentType.includes('application/json')) {
-      console.error(`API returned non-json content: ${contentType}`);
-      return new Response('Invalid API response', { status: 500 });
-    }
-
-    const json = await res.json();
-    const event = json.data;
-
+    // Query the same data source directly; no self-fetch through deployment authentication.
+    const row = await getEventBySlug(slug);
+    let event = row ? buildEventResponse(row) : null;
     if (!event) {
-      return new Response('Event data missing in API response', { status: 404 });
+      const snapshot = await fetch('https://raw.githubusercontent.com/omkhalane/eventio/main/DATA/calendar.json', { signal: AbortSignal.timeout(10000) });
+      if (snapshot.ok) {
+        const payload = await snapshot.json();
+        if (payload.version === 1 && Array.isArray(payload.events)) event = payload.events.find((item: any) => item.slug === slug) || null;
+      }
     }
+    if (!event) return response.status(404).send('Event not found');
 
     const eventTitle = event.title || 'Event';
     const eventPlatform = event.platform || 'EventIO';
@@ -58,7 +41,7 @@ export default async function handler(req: Request) {
               justifyContent: 'center',
               backgroundColor: '#050505',
               padding: '80px',
-              fontFamily: 'Inter, sans-serif',
+              fontFamily: 'sans-serif',
             }}
           >
             {/* Background Elements */}
@@ -166,7 +149,7 @@ export default async function handler(req: Request) {
                  <div style={{ width: '40px', height: '40px', backgroundColor: 'white', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                     <div style={{ width: '20px', height: '20px', backgroundColor: 'black', borderRadius: '50%' }} />
                  </div>
-                 <span style={{ color: 'white', fontSize: '24px', fontWeight: 'black', textTransform: 'uppercase', letterSpacing: '0.2em' }}>EventIO</span>
+                 <span style={{ color: 'white', fontSize: '24px', fontWeight: 900, textTransform: 'uppercase', letterSpacing: '0.2em' }}>EventIO</span>
               </div>
             </div>
           </div>
@@ -176,15 +159,16 @@ export default async function handler(req: Request) {
           height: 630,
         }
       );
-      return imageResponse;
+      const png = Buffer.from(await imageResponse.arrayBuffer());
+      response.setHeader('Content-Type', 'image/png');
+      response.setHeader('Cache-Control', 'public, max-age=300, s-maxage=3600');
+      return response.status(200).send(png);
     } catch (renderError: any) {
       console.error('Error rendering ImageResponse:', renderError);
-      return new Response(`Failed to render OG image: ${renderError.message}`, { status: 500 });
+      return response.status(500).send('Failed to render OG image');
     }
   } catch (e: any) {
     console.error(`Global error in OG handler: ${e.message}`);
-    return new Response(`Failed to generate the image: ${e.message}`, {
-      status: 500,
-    });
+    return response.status(500).send('Failed to generate image');
   }
 }

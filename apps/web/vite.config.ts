@@ -51,11 +51,11 @@ function publicConfigPlugin(env: Record<string, string>): Plugin {
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, '.', '');
   return {
-    root: __dirname,
+    root: import.meta.dirname,
     plugins: [publicConfigPlugin(env), react(), tailwindcss()],
     resolve: {
       alias: {
-        '@': path.resolve(__dirname, 'src'),
+        '@': path.resolve(import.meta.dirname, 'src'),
       },
     },
     build: {
