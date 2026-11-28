@@ -1,8 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { normalizeCalendarEvent } from './calendarData';
-import { parseUpcomingDate } from '../../../../packages/scraper-core/src/hackerrankDate';
 
-afterEach(() => vi.useRealTimers());
+import { parseUpcomingDate } from '../../../../packages/scraper-core/src/hackerrankDate';
+import { normalizeCalendarEvent } from './calendarData';
+
+afterEach(() => { vi.useRealTimers(); });
 
 describe('calendar event normalization', () => {
   it('maps database categories and ignores non-string tags', () => {
