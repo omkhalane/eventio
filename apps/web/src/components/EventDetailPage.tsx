@@ -17,6 +17,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 
 import { buildApiUrl } from '../lib/api';
+import { loadCalendarEvents, normalizeCalendarEvent, readCalendarCache } from '../lib/calendarData';
 import { cn } from '../lib/utils';
 import { CalendarEvent } from '../types';
 import { Footer } from './Footer';
@@ -232,14 +233,19 @@ export default function EventDetailPage() {
   useEffect(() => {
     async function fetchEvent() {
       setIsLoading(true);
+      setError(null);
       try {
         const res = await fetch(buildApiUrl(`/api/v1/events/${slug}`));
         if (!res.ok) {
-          if (res.status === 404) throw new Error('Event not found');
+          if (res.status === 404) {
+            const archived = readCalendarCache().find(item => item.slug === slug) || (await loadCalendarEvents().catch(() => readCalendarCache())).find(item => item.slug === slug);
+            if (archived) { setEvent(archived); return; }
+            throw new Error('Event not found');
+          }
           throw new Error('Failed to fetch event');
         }
         const json = await res.json();
-        setEvent(json.data);
+        setEvent(normalizeCalendarEvent(json.data));
 
         fetch(buildApiUrl(`/api/v1/events/${slug}/track`), {
           method: 'POST',

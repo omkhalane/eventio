@@ -7,7 +7,6 @@ import {
   endOfMonth,
   endOfWeek,
   format,
-  isAfter,
   isSameDay,
   isSameMonth,
   isToday,
@@ -240,10 +239,10 @@ export const getCategoryTheme = (type?: string) => {
         baseBorder: 'border-2 border-amber-500/50',
         hoverBorder: 'hover:border-amber-500/70',
         bg: 'bg-amber-50 dark:bg-amber-500/5',
-        text: 'text-amber-950 transition-all duration-300',
-        titleText: 'text-amber-950 transition-all duration-300',
-        descText: 'text-amber-900 transition-all duration-300',
-        mutedText: 'text-amber-700 transition-all duration-300',
+        text: 'text-amber-950 dark:text-amber-100 transition-all duration-300',
+        titleText: 'text-amber-950 dark:text-amber-100 transition-all duration-300',
+        descText: 'text-amber-900 dark:text-amber-200 transition-all duration-300',
+        mutedText: 'text-amber-700 dark:text-amber-300 transition-all duration-300',
         shadow: 'shadow-[0_10px_35px_rgba(245,158,11,0.08)]',
         hoverShadow: 'hover:shadow-[0_15px_50px_rgba(245,158,11,0.22)]',
         platformBg: 'bg-amber-600 text-white font-extrabold tracking-widest',
@@ -254,10 +253,10 @@ export const getCategoryTheme = (type?: string) => {
         baseBorder: 'border-2 border-purple-500/50',
         hoverBorder: 'hover:border-purple-500/70',
         bg: 'bg-purple-50 dark:bg-purple-500/5',
-        text: 'text-purple-950 transition-all duration-300',
-        titleText: 'text-purple-950 transition-all duration-300',
-        descText: 'text-purple-900 transition-all duration-300',
-        mutedText: 'text-purple-700 transition-all duration-300',
+        text: 'text-purple-950 dark:text-purple-100 transition-all duration-300',
+        titleText: 'text-purple-950 dark:text-purple-100 transition-all duration-300',
+        descText: 'text-purple-900 dark:text-purple-200 transition-all duration-300',
+        mutedText: 'text-purple-700 dark:text-purple-300 transition-all duration-300',
         shadow: 'shadow-[0_10px_35px_rgba(168,85,247,0.08)]',
         hoverShadow: 'hover:shadow-[0_15px_50px_rgba(168,85,247,0.22)]',
         platformBg: 'bg-purple-600 text-white font-extrabold tracking-widest',
@@ -269,10 +268,10 @@ export const getCategoryTheme = (type?: string) => {
         baseBorder: 'border-2 border-cyan-500/50',
         hoverBorder: 'hover:border-cyan-500/70',
         bg: 'bg-cyan-50 dark:bg-cyan-500/5',
-        text: 'text-cyan-950 transition-all duration-300',
-        titleText: 'text-cyan-950 transition-all duration-300',
-        descText: 'text-cyan-900 transition-all duration-300',
-        mutedText: 'text-cyan-700 transition-all duration-300',
+        text: 'text-cyan-950 dark:text-cyan-100 transition-all duration-300',
+        titleText: 'text-cyan-950 dark:text-cyan-100 transition-all duration-300',
+        descText: 'text-cyan-900 dark:text-cyan-200 transition-all duration-300',
+        mutedText: 'text-cyan-700 dark:text-cyan-300 transition-all duration-300',
         shadow: 'shadow-[0_10px_35px_rgba(6,182,212,0.08)]',
         hoverShadow: 'hover:shadow-[0_15px_50px_rgba(6,182,212,0.22)]',
         platformBg: 'bg-cyan-600 text-white font-extrabold tracking-widest',
@@ -283,10 +282,10 @@ export const getCategoryTheme = (type?: string) => {
         baseBorder: 'border-2 border-red-500/50',
         hoverBorder: 'hover:border-red-500/70',
         bg: 'bg-red-50 dark:bg-red-500/5',
-        text: 'text-red-950 transition-all duration-300',
-        titleText: 'text-red-950 transition-all duration-300',
-        descText: 'text-red-900 transition-all duration-300',
-        mutedText: 'text-red-700 transition-all duration-300',
+        text: 'text-red-950 dark:text-red-100 transition-all duration-300',
+        titleText: 'text-red-950 dark:text-red-100 transition-all duration-300',
+        descText: 'text-red-900 dark:text-red-200 transition-all duration-300',
+        mutedText: 'text-red-700 dark:text-red-300 transition-all duration-300',
         shadow: 'shadow-[0_10px_35px_rgba(239,68,68,0.08)]',
         hoverShadow: 'hover:shadow-[0_15px_50px_rgba(239,68,68,0.22)]',
         platformBg: 'bg-red-600 text-white font-extrabold tracking-widest',
@@ -297,10 +296,10 @@ export const getCategoryTheme = (type?: string) => {
         baseBorder: 'border-2 border-emerald-500/50',
         hoverBorder: 'hover:border-emerald-500/70',
         bg: 'bg-emerald-50 dark:bg-emerald-500/5',
-        text: 'text-emerald-950 transition-all duration-300',
-        titleText: 'text-emerald-950 transition-all duration-300',
-        descText: 'text-emerald-900 transition-all duration-300',
-        mutedText: 'text-emerald-700 transition-all duration-300',
+        text: 'text-emerald-950 dark:text-emerald-100 transition-all duration-300',
+        titleText: 'text-emerald-950 dark:text-emerald-100 transition-all duration-300',
+        descText: 'text-emerald-900 dark:text-emerald-200 transition-all duration-300',
+        mutedText: 'text-emerald-700 dark:text-emerald-300 transition-all duration-300',
         shadow: 'shadow-[0_10px_35px_rgba(16,185,129,0.08)]',
         hoverShadow: 'hover:shadow-[0_15px_50px_rgba(16,185,129,0.22)]',
         platformBg: 'bg-emerald-600 text-white font-extrabold tracking-widest',
@@ -312,10 +311,10 @@ export const getCategoryTheme = (type?: string) => {
         baseBorder: 'border-2 border-blue-500/50',
         hoverBorder: 'hover:border-blue-500/70',
         bg: 'bg-blue-50 dark:bg-blue-500/5',
-        text: 'text-blue-950 transition-all duration-300',
-        titleText: 'text-blue-950 transition-all duration-300',
-        descText: 'text-blue-900 transition-all duration-300',
-        mutedText: 'text-blue-700 transition-all duration-300',
+        text: 'text-blue-950 dark:text-blue-100 transition-all duration-300',
+        titleText: 'text-blue-950 dark:text-blue-100 transition-all duration-300',
+        descText: 'text-blue-900 dark:text-blue-200 transition-all duration-300',
+        mutedText: 'text-blue-700 dark:text-blue-300 transition-all duration-300',
         shadow: 'shadow-[0_10px_35px_rgba(59,130,246,0.08)]',
         hoverShadow: 'hover:shadow-[0_15px_50px_rgba(59,130,246,0.22)]',
         platformBg: 'bg-blue-600 text-white font-extrabold tracking-widest',
@@ -327,8 +326,8 @@ export const getCategoryTheme = (type?: string) => {
         baseBorder: 'border-2 border-yellow-600/50',
         hoverBorder: 'hover:border-yellow-600/70',
         bg: 'bg-yellow-50 dark:bg-yellow-500/5',
-        text: 'text-yellow-950 transition-all duration-300',
-        titleText: 'text-yellow-950 transition-all duration-300',
+        text: 'text-yellow-950 dark:text-yellow-100 transition-all duration-300',
+        titleText: 'text-yellow-950 dark:text-yellow-100 transition-all duration-300',
         descText: 'text-yellow-900',
         mutedText: 'text-yellow-800 transition-all duration-300',
         shadow: 'shadow-[0_10px_35px_rgba(234,179,8,0.08)]',
@@ -341,10 +340,10 @@ export const getCategoryTheme = (type?: string) => {
         baseBorder: 'border-2 border-slate-500/50',
         hoverBorder: 'hover:border-slate-500/70',
         bg: 'bg-slate-50 dark:bg-slate-500/5',
-        text: 'text-slate-950 transition-all duration-300',
-        titleText: 'text-slate-950 transition-all duration-300',
-        descText: 'text-slate-900 transition-all duration-300',
-        mutedText: 'text-slate-700 transition-all duration-300',
+        text: 'text-slate-950 dark:text-slate-100 transition-all duration-300',
+        titleText: 'text-slate-950 dark:text-slate-100 transition-all duration-300',
+        descText: 'text-slate-900 dark:text-slate-200 transition-all duration-300',
+        mutedText: 'text-slate-700 dark:text-slate-300 transition-all duration-300',
         shadow: 'shadow-[0_10px_35px_rgba(100,116,139,0.08)]',
         hoverShadow: 'hover:shadow-[0_15px_50px_rgba(100,116,139,0.22)]',
         platformBg: 'bg-slate-600 text-white font-extrabold tracking-widest',
@@ -432,10 +431,10 @@ export default function MainCalendar({
           ? direction === 'next'
             ? addYears(selectedDate, 1)
             : subYears(selectedDate, 1)
-          : viewMode === 'month'
+          : (viewMode === 'month' || viewMode === 'list')
             ? direction === 'next'
-              ? addMonths(selectedDate, 1)
-              : subMonths(selectedDate, 1)
+              ? addMonths(currentMonth, 1)
+              : subMonths(currentMonth, 1)
             : viewMode === 'week'
               ? direction === 'next'
                 ? addWeeks(selectedDate, 1)
@@ -447,7 +446,7 @@ export default function MainCalendar({
       setSelectedDate(targetDate);
       setCurrentMonth(targetDate);
     },
-    [selectedDate, setCurrentMonth, setSelectedDate, viewMode],
+    [currentMonth, selectedDate, setCurrentMonth, setSelectedDate, viewMode],
   );
 
   const handleKeyDown = React.useCallback(
@@ -467,7 +466,7 @@ export default function MainCalendar({
 
       const key = e.key.toLowerCase();
 
-      if (viewMode !== 'list') {
+      {
         if (key === 'arrowleft' || key === 'a') {
           e.preventDefault();
           navigateByShortcut('previous', 'primary');
@@ -507,7 +506,7 @@ export default function MainCalendar({
         setViewMode('day');
       }
     },
-    [navigateByShortcut, setViewMode, viewMode],
+    [navigateByShortcut, setViewMode],
   );
 
   React.useEffect(() => {
@@ -565,8 +564,8 @@ export default function MainCalendar({
   const filteredEvents = useMemo(() => {
     return events.filter((event) => {
       const matchesSearch =
-        event.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        (event.extra?.description || '').toLowerCase().includes(searchQuery.toLowerCase());
+        [event.title, event.platform, ...event.tags].some(value => value.toLowerCase().includes(searchQuery.trim().toLowerCase())) ||
+        String(event.description || event.extra?.description || '').toLowerCase().includes(searchQuery.toLowerCase());
 
       const matchesCategory =
         filters.categories.length === 0 || filters.categories.includes(event.event_type as any);
@@ -574,10 +573,10 @@ export default function MainCalendar({
         filters.platforms.length === 0 || filters.platforms.includes(event.platform);
 
       let matchesMode = true;
-      if (filters.mode === 'online') matchesMode = event.is_online;
-      if (filters.mode === 'offline') matchesMode = !event.is_online;
+      if (filters.mode === 'online') matchesMode = event.mode === 'online' || (!event.mode && event.is_online);
+      if (filters.mode === 'offline') matchesMode = event.mode === 'offline';
       if (filters.mode === 'hybrid')
-        matchesMode = event.is_online && (event.city !== null || event.country !== null);
+        matchesMode = event.mode === 'hybrid';
 
       return (
         matchesSearch && matchesCategory && matchesPlatform && matchesMode
@@ -585,11 +584,20 @@ export default function MainCalendar({
     });
   }, [events, searchQuery, filters]);
 
+  const eventsByDay = useMemo(() => {
+    const index = new Map<number, CalendarEvent[]>();
+    for (const event of filteredEvents) {
+      const key = startOfDay(new Date(event.start_time)).getTime();
+      if (!Number.isFinite(key)) continue;
+      const day = index.get(key) || [];
+      day.push(event);
+      index.set(key, day);
+    }
+    return index;
+  }, [filteredEvents]);
   const getEventsForDay = React.useCallback(
-    (day: Date) => {
-      return filteredEvents.filter((event) => isSameDay(new Date(event.start_time), day));
-    },
-    [filteredEvents],
+    (day: Date) => eventsByDay.get(startOfDay(day).getTime()) || [],
+    [eventsByDay],
   );
 
   const [eventsPopupDay, setEventsPopupDay] = React.useState<Date | null>(null);
@@ -604,18 +612,19 @@ export default function MainCalendar({
   const listedEvents = useMemo(() => {
     if (viewMode !== 'list') return [];
 
-    const today = startOfDay(new Date());
-    const sortedEvents = [...filteredEvents].sort(
+    const first = startOfMonth(currentMonth);
+    const last = endOfMonth(currentMonth);
+    const sortedEvents = filteredEvents.filter(e => { const day = new Date(e.start_time); return day >= first && day <= last; }).sort(
       (a, b) => new Date(a.start_time).getTime() - new Date(b.start_time).getTime(),
     );
 
     const groups: { date: Date; events: CalendarEvent[] }[] = [];
 
-    // Get all unique dates from today onwards
+    // Show the selected month, including historical events.
     const dates = new Set<string>();
     sortedEvents.forEach((e) => {
       const day = startOfDay(new Date(e.start_time));
-      if (!isAfter(today, day) || isSameDay(today, day)) {
+      if (day >= first && day <= last) {
         dates.add(day.toISOString());
       }
     });
@@ -630,12 +639,13 @@ export default function MainCalendar({
     });
 
     return groups;
-  }, [filteredEvents, viewMode]);
+  }, [filteredEvents, viewMode, currentMonth]);
 
   return (
     <div
       data-main-calendar="true"
       onKeyDown={handleKeyDown}
+      tabIndex={0}
       className={cn(
         'bg-card border-border relative flex flex-1 flex-col overflow-hidden rounded-3xl border shadow-sm',
         'h-full',
@@ -688,28 +698,18 @@ export default function MainCalendar({
       </AnimatePresence>
 
       {/* Header */}
-      <div className="border-border bg-background/50 flex items-center gap-4 border-b px-8 py-4">
+      <div className="border-border bg-background/50 flex flex-wrap items-center gap-2 border-b px-2 py-2 sm:px-4 lg:px-8 lg:py-4">
         {/* Navigation logic correctly placed here */}
         <div className="flex flex-1 items-center gap-4">
           <div className="flex items-center gap-1">
             <button
-              onClick={() => {
-                if (viewMode === 'month') setCurrentMonth(subMonths(currentMonth, 1));
-                else if (viewMode === 'week')
-                  setSelectedDate(new Date(selectedDate.getTime() - 7 * 24 * 60 * 60 * 1000));
-                else setSelectedDate(new Date(selectedDate.getTime() - 24 * 60 * 60 * 1000));
-              }}
+              onClick={() => navigateByShortcut('previous', 'primary')} aria-label="Previous period"
               className="hover:bg-muted text-muted-foreground hover:text-foreground border-border rounded-md border p-1.5 transition-colors"
             >
               <ChevronLeft className="h-4 w-4" />
             </button>
             <button
-              onClick={() => {
-                if (viewMode === 'month') setCurrentMonth(addMonths(currentMonth, 1));
-                else if (viewMode === 'week')
-                  setSelectedDate(new Date(selectedDate.getTime() + 7 * 24 * 60 * 60 * 1000));
-                else setSelectedDate(new Date(selectedDate.getTime() + 24 * 60 * 60 * 1000));
-              }}
+              onClick={() => navigateByShortcut('next', 'primary')} aria-label="Next period"
               className="hover:bg-muted text-muted-foreground hover:text-foreground border-border rounded-md border p-1.5 transition-colors"
             >
               <ChevronRight className="h-4 w-4" />
@@ -737,10 +737,9 @@ export default function MainCalendar({
           {(['month', 'week', 'day', 'list'] as ViewMode[]).map((mode) => (
             <button
               key={mode}
-              onClick={() => setViewMode(mode)}
+              onClick={() => { if (mode === 'day' || mode === 'week') { if (!isSameMonth(selectedDate, currentMonth)) setSelectedDate(startOfMonth(currentMonth)); } setViewMode(mode); }} aria-pressed={viewMode === mode}
               className={cn(
-                'rounded-md px-3 py-1 text-xs font-medium transition-all',
-                (mode === 'week' || mode === 'day') ? 'hidden sm:block' : '',
+                'rounded-md px-2 sm:px-3 py-1 text-xs font-medium transition-all',
                 viewMode === mode
                   ? 'bg-background text-foreground shadow-sm'
                   : 'text-muted-foreground hover:text-foreground',
@@ -759,7 +758,7 @@ export default function MainCalendar({
             ? weekDays.map((day) => (
                 <div
                   key={day}
-                  className="text-muted-foreground/40 border-border border-r px-4 py-2 text-center text-[10px] font-bold tracking-widest uppercase last:border-r-0"
+                  className="text-muted-foreground border-border border-r px-0.5 sm:px-4 py-2 text-center text-[9px] sm:text-[10px] font-bold tracking-widest uppercase last:border-r-0"
                 >
                   {day.slice(0, 3)}
                 </div>
@@ -777,7 +776,7 @@ export default function MainCalendar({
 
       {/* List View */}
       {viewMode === 'list' && (
-        <div className="bg-background custom-scrollbar flex-1 overflow-auto p-8">
+        <div className="bg-background custom-scrollbar flex-1 overflow-auto p-3 sm:p-8">
           <div className="mx-auto max-w-3xl space-y-12">
             {isLoading ? (
               <div className="space-y-8">
@@ -821,7 +820,7 @@ export default function MainCalendar({
             ) : (
               <div className="text-muted-foreground flex flex-col items-center justify-center py-24 opacity-30">
                 <CalendarIcon className="mb-4 h-16 w-16" />
-                <p className="text-2xl font-medium">No upcoming events found</p>
+                <p className="text-2xl font-medium">No events found for this month</p>
               </div>
             )}
           </div>
@@ -858,26 +857,26 @@ export default function MainCalendar({
                   key={day.toISOString()}
                   onClick={() => setSelectedDate(day)}
                   className={cn(
-                    'group relative m-0.5 flex cursor-pointer flex-col rounded-xl border p-2 transition-all',
+                    'group relative m-0.5 flex min-w-0 cursor-pointer flex-col rounded-md sm:rounded-xl border p-0.5 sm:p-2 transition-all',
                     viewMode === 'day' ? 'min-h-full p-8' : 'min-h-[120px]',
                     // Base background and text colors - All cells white background, black bold text
-                    'bg-white text-black',
+                    'bg-card text-foreground',
 
                     // Today highlight (Golden Border)
                     isTodayDate && 'z-10 border-amber-500',
 
                     // Selected border (Black Border)
-                    isSelected && 'z-20 border-black shadow-sm',
+                    isSelected && 'z-20 border-foreground shadow-sm',
 
                     // Non-current month styling (less opacity)
                     !isCurrentMonth && 'opacity-30',
 
-                    viewMode !== 'day' && 'hover:bg-slate-50',
+                    viewMode !== 'day' && 'hover:bg-muted/50',
                   )}
                 >
                   <div
                     className={cn(
-                      'mb-1 flex items-center justify-between px-1',
+                      'mb-1 flex items-center justify-between sm:px-1',
                       viewMode === 'day' && 'hidden',
                     )}
                   >
@@ -892,8 +891,8 @@ export default function MainCalendar({
                         'flex items-center justify-center rounded-md transition-all',
                         viewMode === 'day'
                           ? 'bg-muted border-border border p-2 text-sm font-bold'
-                          : 'h-6 w-6 text-xs',
-                        'font-black text-black',
+                          : 'h-5 w-5 sm:h-6 sm:w-6 text-xs',
+                        'font-black text-foreground',
                         isTodayDate && 'text-amber-600',
                       )}
                     >
@@ -1206,7 +1205,7 @@ const EventBar: React.FC<EventBarProps> = ({ event, onClick, isExpanded = false,
       layoutId={`event-${event.id}`}
       onClick={onClick}
       className={cn(
-        'group relative cursor-pointer truncate overflow-hidden rounded-xl border-2 px-3 py-2.5 text-[11px] font-bold shadow-sm transition-all active:scale-98',
+        'group relative min-w-0 cursor-pointer truncate overflow-hidden rounded-md sm:rounded-xl border-2 px-0.5 py-1 sm:px-3 sm:py-2.5 text-[9px] sm:text-[11px] font-bold shadow-sm transition-all active:scale-98',
         theme.baseBorder,
         theme.bg,
         theme.text,
@@ -1221,17 +1220,17 @@ const EventBar: React.FC<EventBarProps> = ({ event, onClick, isExpanded = false,
         className="pointer-events-none absolute inset-0 overflow-hidden opacity-[0.22] transition-opacity duration-500 group-hover:opacity-[0.32]"
       />
 
-      <div className="relative z-10 flex items-center gap-2">
+      <div className="relative z-10 flex min-w-0 items-center gap-0.5 sm:gap-2">
         {faviconUrl ? (
           <img
             src={faviconUrl}
-            className="h-3.5 w-3.5 rounded-sm border border-stone-200/20 bg-white p-[1px] shadow-sm"
+            className="hidden sm:block h-3.5 w-3.5 shrink-0 rounded-sm border border-stone-200/20 bg-white p-[1px] shadow-sm"
             alt="Logo"
           />
         ) : (
-          <div className={cn('h-2 w-2 rounded-full bg-current opacity-90')} />
+          <div className={cn('hidden sm:block h-2 w-2 shrink-0 rounded-full bg-current opacity-90')} />
         )}
-        <span className={cn('flex-1 truncate font-bold tracking-tight', theme.titleText)}>
+        <span className={cn('min-w-0 flex-1 truncate font-bold tracking-tight', theme.titleText)}>
           {event.title}
         </span>
       </div>

@@ -4,7 +4,7 @@ import type { ScrapedEventRecord } from './types.js';
 import { parseDateRangeFromText, parseDevpostDateRange, uniqueBy } from './utils.js';
 
 const DEVPOST_BASE_URL = 'https://devpost.com/hackathons';
-const DEVPOST_STALE_PAGE_THRESHOLD = 9999999; // effectively no limit
+const DEVPOST_STALE_PAGE_THRESHOLD = 3; // stop after three consecutive empty or duplicate pages
 
 const DEVPOST_EXCLUDED_HOSTS = new Set([
   'devpost.com',
@@ -23,7 +23,7 @@ const stripTags = (value: string) =>
 const isValidDevpostHackathonUrl = (href: string) => {
   try {
     const url = new URL(href);
-    const isDevpost = url.hostname.endsWith('devpost.com');
+    const isDevpost = (url.hostname === 'devpost.com' || url.hostname.endsWith('.devpost.com'));
     const isExcludedHost = DEVPOST_EXCLUDED_HOSTS.has(url.hostname);
     const isUtilityPath =
       url.pathname.startsWith('/users/') ||
@@ -113,18 +113,20 @@ const collectPaginatedDevpostLinks = async () => {
   const seen = new Set<string>();
   let stalePages = 0;
 
-  for (let pageNumber = 1; ; pageNumber += 1) {
+  for (let pageNumber = 1; pageNumber <= 50; pageNumber += 1) {
     const listUrl = pageNumber === 1 ? DEVPOST_BASE_URL : `${DEVPOST_BASE_URL}?page=${pageNumber}`;
 
     let html = '';
     try {
       const response = await fetch(listUrl, {
+          signal: AbortSignal.timeout(30000),
         headers: {
           'user-agent':
             'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36',
         },
       });
-      html = await response.text();
+      if (!response.ok) throw new Error('Listing HTTP ' + response.status);
+        html = await response.text();
     } catch {
       stalePages += 1;
       if (stalePages >= DEVPOST_STALE_PAGE_THRESHOLD) {
@@ -172,7 +174,7 @@ export async function scrapeDevpost(): Promise<ScrapedEventRecord[]> {
 
         let previousCount = 0;
         let stableIterations = 0;
-        for (;;) {
+        for (let iteration = 0; iteration < 60; iteration++) {
           const listingsBeforeScroll = await gatherListingLinks(page);
           const currentCount = listingsBeforeScroll.length;
           if (currentCount <= previousCount) {
@@ -182,7 +184,7 @@ export async function scrapeDevpost(): Promise<ScrapedEventRecord[]> {
           }
           previousCount = currentCount;
 
-          if (stableIterations >= 1000) {
+          if (stableIterations >= 4 || iteration === 59) {
             allListings.push(...listingsBeforeScroll.map((listing) => ({ ...listing, listUrl })));
             break;
           }
@@ -205,7 +207,7 @@ export async function scrapeDevpost(): Promise<ScrapedEventRecord[]> {
 
   const results = dedupedListings.map((listing) => {
     const dateRange = extractDateRange(listing.text);
-    const fallbackTime = new Date().toISOString();
+    
 
     return {
       sourcePlatformId: 'devpost',
@@ -219,8 +221,8 @@ export async function scrapeDevpost(): Promise<ScrapedEventRecord[]> {
         listingUrl: listing.listUrl,
         listingText: listing.text || null,
         detailText: null,
-        startTime: dateRange?.startTime ? dateRange.startTime.toISOString() : fallbackTime,
-        endTime: dateRange?.endTime ? dateRange.endTime.toISOString() : fallbackTime,
+        startTime: dateRange?.startTime ? dateRange.startTime.toISOString() : null,
+        endTime: dateRange?.endTime ? dateRange.endTime.toISOString() : null,
         canonicalUrl: listing.href,
         tags: [],
       },

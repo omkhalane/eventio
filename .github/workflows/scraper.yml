@@ -1,62 +1,123 @@
-name: Manual Scraper Runner
-
+name: Event pipeline
 on:
+  schedule:
+    - cron: '23 */6 * * *'
   workflow_dispatch:
-
+permissions:
+  contents: read
+concurrency:
+  group: eventio-data-pipeline
+  cancel-in-progress: false
 jobs:
-  scrape:
+  archive-before:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    services:
-      redis:
-        image: redis:7-alpine
-        options: >-
-          --health-cmd "redis-cli ping"
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 5
-        ports:
-          - 6379:6379
-
+    timeout-minutes: 20
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v7
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v7
         with:
-          node-version: '20'
-
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v6
+          ref: main
+      - uses: pnpm/action-setup@v6
         with:
-          version: 8
-
-      - name: Get pnpm store directory
-        run: echo "PNPM_HOME=$(pnpm store path)" >> $GITHUB_ENV
-
-      - name: Setup pnpm cache
-        uses: actions/cache@v6
+          version: 10.17.1
+      - uses: actions/setup-node@v7
         with:
-          path: ${{ env.PNPM_HOME }}
-          key: ${{ runner.os }}-pnpm-store-${{ hashFiles('**/pnpm-lock.yaml') }}
-          restore-keys: ${{ runner.os }}-pnpm-store-
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-
-      - name: Build dependencies
-        run: pnpm build
-
-      - name: Run master scraper script
-        run: pnpm run scrape:all
+          node-version: '22'
+          cache: pnpm
+      - run: pnpm install --no-frozen-lockfile
+      - name: Publish before pruning
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
-          REDIS_URL: redis://localhost:6379
-          REDIS_HOST: localhost
-          REDIS_PORT: 6379
-
-      - name: Upload Scraper Output JSON
-        uses: actions/upload-artifact@v3
+          EVENTIO_DB_HIGH_WATER_MB: ${{ vars.EVENTIO_DB_HIGH_WATER_MB || '400' }}
+          EVENTIO_RETENTION_DAYS: ${{ vars.EVENTIO_RETENTION_DAYS || '30' }}
+          EVENTIO_ENABLE_PRUNE: ${{ vars.EVENTIO_ENABLE_PRUNE || 'false' }}
+        run: |
+          set -euo pipefail
+          pnpm --filter @eventio/workers exec tsx src/scripts/archiveEvents.ts publish
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add DATA/calendar.json
+          if ! git diff --cached --quiet; then
+            git commit -m 'chore(data): publish event snapshot'
+            git push origin HEAD:main
+          fi
+          git fetch origin main
+          git show origin/main:DATA/calendar.json | cmp - DATA/calendar.json
+          if [ "${EVENTIO_ENABLE_PRUNE:-false}" = true ]; then
+            pnpm --filter @eventio/workers exec tsx src/scripts/archiveEvents.ts prune
+          else
+            echo 'Pruning disabled until archive integration verification; snapshot is published.'
+          fi
+  scrape:
+    needs: archive-before
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        platform: [atcoder, codechef, codeforces, devpost, geeksforgeeks, hackerrank, leetcode, mlh, unstop]
+    steps:
+      - uses: actions/checkout@v7
         with:
-          name: scraper-outputs
-          path: outputs/
-          retention-days: 7
+          ref: main
+          persist-credentials: false
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 10.17.1
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: pnpm
+      - run: pnpm install --no-frozen-lockfile
+      - if: matrix.platform != 'codeforces' && matrix.platform != 'leetcode'
+        run: pnpm --filter @eventio/scraper-core exec playwright install --with-deps chromium
+      - name: Scrape and upsert
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          PLATFORM: ${{ matrix.platform }}
+        run: pnpm run scrape:run:ci "$PLATFORM"
+  archive-after:
+    needs: [archive-before, scrape]
+    if: always() && needs.archive-before.result == 'success' && !cancelled()
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 10.17.1
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: pnpm
+      - run: pnpm install --no-frozen-lockfile
+      - name: Publish before pruning
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          EVENTIO_DB_HIGH_WATER_MB: ${{ vars.EVENTIO_DB_HIGH_WATER_MB || '400' }}
+          EVENTIO_RETENTION_DAYS: ${{ vars.EVENTIO_RETENTION_DAYS || '30' }}
+          EVENTIO_ENABLE_PRUNE: ${{ vars.EVENTIO_ENABLE_PRUNE || 'false' }}
+        run: |
+          set -euo pipefail
+          pnpm --filter @eventio/workers exec tsx src/scripts/archiveEvents.ts publish
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add DATA/calendar.json
+          if ! git diff --cached --quiet; then
+            git commit -m 'chore(data): publish event snapshot'
+            git push origin HEAD:main
+          fi
+          git fetch origin main
+          git show origin/main:DATA/calendar.json | cmp - DATA/calendar.json
+          if [ "${EVENTIO_ENABLE_PRUNE:-false}" = true ]; then
+            pnpm --filter @eventio/workers exec tsx src/scripts/archiveEvents.ts prune
+          else
+            echo 'Pruning disabled until archive integration verification; snapshot is published.'
+          fi

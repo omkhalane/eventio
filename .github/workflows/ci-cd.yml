@@ -26,7 +26,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v7
         with:
-          node-version: "20"
+          node-version: "22"
           cache: "pnpm"
       - run: pnpm install --no-frozen-lockfile
       - run: pnpm lint
@@ -67,19 +67,35 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v7
         with:
-          node-version: "20"
+          node-version: "22"
           cache: "pnpm"
       - run: pnpm install --no-frozen-lockfile
       - name: Run tests
-        run: pnpm test
+        run: pnpm --filter @eventio/web test
         env:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/eventio_test
           REDIS_URL: redis://localhost:6379
 
+  browser:
+    name: Calendar browser smoke
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 10.17.1
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: "pnpm"
+      - run: pnpm install --no-frozen-lockfile
+      - run: pnpm --filter @eventio/scraper-core exec playwright install --with-deps chromium
+      - run: node packages/scraper-core/calendar-smoke.mjs
+
   build:
     name: Build
     runs-on: ubuntu-latest
-    needs: [lint, test]
+    needs: [lint, test, browser]
     if: github.event_name == 'push'
     steps:
       - uses: actions/checkout@v7
@@ -90,14 +106,15 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v7
         with:
-          node-version: "20"
+          node-version: "22"
           cache: "pnpm"
       - run: pnpm install --no-frozen-lockfile
       - run: pnpm build
       - uses: actions/upload-artifact@v4
         with:
           name: build-artifacts
-          path: dist/
+          path: apps/web/dist/
+          if-no-files-found: error
           retention-days: 1
 
   docker:

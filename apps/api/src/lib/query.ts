@@ -88,7 +88,7 @@ const validateSupportedValues = (values: string[], allowed: readonly string[]) =
 
 const buildArrayOverlapCondition = (column: any, values: string[]) => {
   if (values.length === 0) return null;
-  return sql`${column} && array[${sql.raw(values.map((v) => `'${v}'`).join(','))}]::text[]`;
+  return sql`${column} && array[${sql.join(values.map(v => sql`${v}`), sql`, `)}]::text[]`;
 };
 
 const buildTextSearchCondition = (term: string) => {
@@ -239,10 +239,10 @@ export const buildEventsQuery = async (query: ParsedEventsQuery) => {
   const conditions: any[] = [];
 
   if (query.platforms.length > 0) {
-    conditions.push(sql`${events.platform} IN (${sql.raw(query.platforms.map((v) => `'${v}'`).join(','))})`);
+    conditions.push(sql`${events.platform} IN (${sql.join(query.platforms.map(v => sql`${v}`), sql`, `)})`);
   }
   if (query.categories.length > 0) {
-    conditions.push(sql`${events.category} IN (${sql.raw(query.categories.map((v) => `'${v}'`).join(','))})`);
+    conditions.push(sql`${events.category} IN (${sql.join(query.categories.map(v => sql`${v}`), sql`, `)})`);
   }
   if (query.tags.length > 0) {
     conditions.push(buildArrayOverlapCondition(events.tags, query.tags));
@@ -267,8 +267,8 @@ export const buildEventsQuery = async (query: ParsedEventsQuery) => {
       conditions.push(buildTextExclusionCondition(fee));
     }
   }
-  if (query.isFree === false) {
-    conditions.push(sql`${events.isFree} = false`);
+  if (query.isFree !== undefined) {
+    conditions.push(sql`${events.isFree} = ${query.isFree}`);
   }
   if (query.price !== undefined && query.price > 0) {
     conditions.push(sql`${events.isFree} = false`);
@@ -299,6 +299,7 @@ export const buildEventsQuery = async (query: ParsedEventsQuery) => {
       shortDescription: events.shortDescription,
       startDate: events.startDate,
       endDate: events.endDate,
+      registrationDeadline: events.registrationDeadline,
       timezone: events.timezone,
       canonicalUrl: events.sourceUrl,
       sourceUrl: events.sourceUrl,
@@ -335,6 +336,7 @@ export const buildEventsQuery = async (query: ParsedEventsQuery) => {
     .where(whereClause)
     .orderBy(
       query.order === 'desc' ? desc(sortColumnMap[query.sort]) : asc(sortColumnMap[query.sort]),
+      asc(events.id),
     )
     .limit(query.limit)
     .offset(offset);
@@ -373,6 +375,7 @@ export const buildEventResponse = (row: any) => {
     shortDescription: row.shortDescription,
     startDate: startTime ? startTime.toISOString() : null,
     endDate: endTime ? endTime.toISOString() : null,
+    registrationDeadline: row.registrationDeadline ? row.registrationDeadline.toISOString() : null,
     start_time: startTime ? startTime.toISOString() : null,
     end_time: endTime ? endTime.toISOString() : null,
     timezone: row.timezone,
@@ -382,7 +385,7 @@ export const buildEventResponse = (row: any) => {
     platform_event_id: row.platformEventId,
     category: row.category,
     subcategory: row.subcategory,
-    event_type: tags[0] || 'event',
+    event_type: row.category || 'event',
     tags,
     skills: row.skills || [],
     mode: row.mode,
@@ -407,7 +410,6 @@ export const buildEventResponse = (row: any) => {
     bookmarks: row.bookmarks || 0,
     slug: row.slug,
     extra: {
-      ...((row.rawData as object) || {}),
       platforms: [platform],
       tags,
       organizer: row.organizerName,
@@ -428,6 +430,7 @@ export const getEventBySlug = async (slug: string) => {
       shortDescription: events.shortDescription,
       startDate: events.startDate,
       endDate: events.endDate,
+      registrationDeadline: events.registrationDeadline,
       timezone: events.timezone,
       canonicalUrl: events.sourceUrl,
       sourceUrl: events.sourceUrl,

@@ -1,10 +1,10 @@
-import { NormalizedEvent } from '@eventio/scraper-core/src/schema';
+import type { NormalizedEvent } from '@eventio/scraper-core/src/schema';
 
 export function normalizeEvent(raw: any, platform: string, sourceUrl: string): NormalizedEvent {
   const base: NormalizedEvent = {
     title: '',
     platform,
-    sourceUrl: sourceUrl || 'https://example.com',
+    sourceUrl: sourceUrl || '',
     rawData: raw,
   };
 
@@ -17,7 +17,7 @@ export function normalizeEvent(raw: any, platform: string, sourceUrl: string): N
       base.endDate = (raw.startTimeSeconds && raw.durationSeconds) 
         ? new Date((raw.startTimeSeconds + raw.durationSeconds) * 1000).toISOString() 
         : undefined;
-      base.category = 'Competitive Programming';
+      base.category = 'competitive_programming';
       base.mode = 'online';
       base.isFree = true;
       base.sourceUrl = sourceUrl || `https://codeforces.com/contests/${raw.id}`;
@@ -29,18 +29,21 @@ export function normalizeEvent(raw: any, platform: string, sourceUrl: string): N
       base.endDate = (raw.startTime && raw.duration) 
         ? new Date((raw.startTime + raw.duration) * 1000).toISOString() 
         : undefined;
-      base.category = 'Competitive Programming';
+      base.category = 'competitive_programming';
       base.mode = 'online';
       base.isFree = true;
       base.sourceUrl = sourceUrl || `https://leetcode.com/contest/${raw.titleSlug}`;
     } else if (platform === 'hackerrank') {
-      base.title = raw.title || 'HackerRank Challenge';
-      base.category = 'Competitive Programming';
+      base.title = raw.title || '';
+      base.startDate = raw.startTime;
+      base.endDate = raw.endTime;
+      base.description = raw.description;
+      base.category = 'competitive_programming';
       base.mode = 'online';
       base.isFree = true;
-      base.sourceUrl = sourceUrl || 'https://www.hackerrank.com/challenges';
+      base.sourceUrl = sourceUrl || raw.canonicalUrl || '';
     } else if (platform === 'unstop' || platform === 'devpost' || platform === 'devfolio') {
-      base.title = raw.title || platform;
+      base.title = raw.title || '';
       base.platformEventId = raw.id?.toString() || raw.slug || raw.uuid;
       base.description = raw.description || raw.detailText || raw.listingText;
       base.shortDescription = raw.shortDescription;
@@ -48,7 +51,7 @@ export function normalizeEvent(raw: any, platform: string, sourceUrl: string): N
       base.endDate = raw.endTime ? new Date(raw.endTime).toISOString() : undefined;
       base.registrationDeadline = raw.registrationDeadline ? new Date(raw.registrationDeadline).toISOString() : undefined;
       base.bannerImage = raw.bannerImage || raw.logoUrl;
-      base.category = platform === 'unstop' ? 'Hackathon' : 'Hackathon';
+      base.category = 'hackathon';
       base.tags = raw.tags;
       base.organizerName = raw.organizerName || raw.host;
       base.isFree = raw.isFree ?? true;
@@ -56,15 +59,15 @@ export function normalizeEvent(raw: any, platform: string, sourceUrl: string): N
       base.location = raw.location;
     } else {
       // atcoder, codechef, geeksforgeeks, mlh
-      base.title = raw.title || platform;
+      base.title = raw.title || '';
       base.platformEventId = raw.id?.toString() || raw.contestCode;
       base.description = raw.description || raw.listingText || raw.pageText;
       base.startDate = raw.startTime ? new Date(raw.startTime).toISOString() : undefined;
       base.endDate = raw.endTime ? new Date(raw.endTime).toISOString() : undefined;
-      base.category = 'Tech Event';
+      base.category = ['atcoder', 'codechef', 'geeksforgeeks'].includes(platform) ? 'competitive_programming' : platform === 'mlh' ? 'hackathon' : 'community_event';
       base.tags = raw.tags;
       if (!base.sourceUrl || base.sourceUrl === 'https://example.com') {
-        base.sourceUrl = raw.url || raw.canonicalUrl || `https://example.com/events/${platform}/${raw.id}`;
+        base.sourceUrl = raw.url || raw.canonicalUrl || '';
       }
     }
   } catch (e) {
@@ -72,7 +75,7 @@ export function normalizeEvent(raw: any, platform: string, sourceUrl: string): N
   }
 
   // Fallbacks
-  if (!base.title) base.title = `${platform} Event`;
+  if (!base.title) base.title = '';
   
   return base;
 }

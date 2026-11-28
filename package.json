@@ -2,7 +2,7 @@
   "name": "eventio-monorepo",
   "private": true,
   "engines": {
-    "node": ">=20.0.0"
+    "node": "22.x"
   },
   "type": "module",
   "scripts": {
@@ -31,7 +31,8 @@
     "drizzle-orm": "^0.45.3",
     "lucide-react": "^1.48.0",
     "react": "^19.3.0",
-    "react-dom": "^19.3.0"
+    "react-dom": "^19.3.0",
+    "sharp": "0.35.4"
   },
   "devDependencies": {
     "@types/node": "^26.6.4",
@@ -72,5 +73,6 @@
       "protobufjs@<=7.5.7": ">=7.5.8",
       "qs@>=6.11.1 <=6.15.1": ">=6.15.2"
     }
-  }
+  },
+  "packageManager": "pnpm@10.17.1"
 }

@@ -50,7 +50,7 @@ const getContestLinks = async () => {
   try {
     await page.goto(CODECHEF_URL, { waitUntil: 'domcontentloaded', timeout: 120_000 });
     let previousHeight = 0;
-    while (true) {
+    for (let iteration = 0; iteration < 60; iteration++) {
       await page.mouse.wheel(0, 20_000);
       await page.waitForTimeout(1000);
       const currentHeight = await page.evaluate(() => document.body.scrollHeight);
@@ -102,7 +102,7 @@ const fetchContestDetail = async (contestUrl: string, listingText: string) => {
       await page.waitForTimeout(500);
     } catch {
       const fallbackTitle = cleanText(listingText || contestUrl);
-      const fallbackTime = new Date().toISOString();
+
 
       return {
         sourcePlatformId: 'codechef',
@@ -111,8 +111,8 @@ const fetchContestDetail = async (contestUrl: string, listingText: string) => {
           platform: 'codechef',
           title: fallbackTitle,
           description: fallbackTitle,
-          startTime: fallbackTime,
-          endTime: fallbackTime,
+          startTime: null,
+          endTime: null,
           canonicalUrl: contestUrl,
           contestCode: new URL(contestUrl).pathname.replace(/^\//, ''),
         },
@@ -129,10 +129,10 @@ const fetchContestDetail = async (contestUrl: string, listingText: string) => {
     const startText = bodyText.match(/Start Date:\s*(.+?)\s+End Date:/i)?.[1] || '';
     const endText = bodyText.match(/End Date:\s*(.+?)\s+Check your timezone/i)?.[1] || '';
 
-    const fallbackTime = new Date().toISOString();
+
     const startTime =
-      parseCodeChefDate(startText) || parseCodeChefDate(endText) || new Date(fallbackTime);
-    const endTime = parseCodeChefDate(endText) || parseCodeChefDate(startText) || startTime;
+      parseCodeChefDate(startText);
+    const endTime = parseCodeChefDate(endText);
 
     return {
       sourcePlatformId: 'codechef',
@@ -141,8 +141,8 @@ const fetchContestDetail = async (contestUrl: string, listingText: string) => {
         platform: 'codechef',
         title,
         description: cleanText(bodyText.slice(0, 4000)),
-        startTime: startTime ? startTime.toISOString() : fallbackTime,
-        endTime: endTime ? endTime.toISOString() : fallbackTime,
+        startTime: startTime ? startTime.toISOString() : null,
+        endTime: endTime ? endTime.toISOString() : null,
         canonicalUrl: contestUrl,
         contestCode: new URL(contestUrl).pathname.replace(/^\//, ''),
       },
@@ -156,8 +156,10 @@ const fetchContestDetail = async (contestUrl: string, listingText: string) => {
 export async function scrapeCodechef(): Promise<ScrapedEventRecord[]> {
   const listingLinks = await getContestLinks();
 
-  const results = await Promise.all(
-    listingLinks.map(async (anchor) => fetchContestDetail(anchor.href, anchor.text)),
-  );
+  const results: ScrapedEventRecord[] = [];
+  for (let i = 0; i < listingLinks.length; i += 4) {
+    const batch = await Promise.all(listingLinks.slice(i, i + 4).map(anchor => fetchContestDetail(anchor.href, anchor.text)));
+    results.push(...batch);
+  }
   return results;
 }

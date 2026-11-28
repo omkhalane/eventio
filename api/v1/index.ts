@@ -11,6 +11,7 @@ export default async function handler(request: VercelRequest, response: VercelRe
     // Remove the Vercel-injected `path` parameter from the rewrite
     const cleanQuery = { ...query };
     delete cleanQuery.path;
+    delete cleanQuery._vercel_share;
 
     const result = await handleApiRequest(
       method || 'GET',

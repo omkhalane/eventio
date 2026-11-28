@@ -1,5 +1,3 @@
-import { logger } from '@eventio/observability';
-
 import {
   buildEventResponse,
   buildEventsQuery,
@@ -137,24 +135,7 @@ export async function handleApiRequest(
   }
 
   if (normalizedPath === '/cron/scrape') {
-    logger.info({ query }, 'Vercel Cron Triggered');
-    
-    const allPlatforms = [
-      'codeforces', 'leetcode', 'hackerrank', 'unstop', 
-      'devpost', 'atcoder', 'codechef', 'geeksforgeeks', 'mlh'
-    ];
-
-    const platform = query.platform as string;
-    const platformsToScrape = platform ? [platform] : allPlatforms;
-
-    for (const p of platformsToScrape) {
-      if (allPlatforms.includes(p)) {
-        const { scrapingQueue } = await import('@eventio/queue');
-        await scrapingQueue.add(`vercel-cron-${p}`, { platform: p });
-      }
-    }
-
-    return { status: 200, body: { success: true, message: `Scrapers queued: ${platformsToScrape.join(', ')}` } };
+    return { status: 410, body: { success: false, error: 'Scraping is managed by GitHub Actions' } };
   }
 
   if (normalizedPath === '/events') {
@@ -170,7 +151,7 @@ export async function handleApiRequest(
     const { rows, pagination } = await buildEventsQuery(parsed);
     const data = rows.map(buildEventResponse);
 
-    return { status: 200, body: { data, pagination } };
+    return { status: 200, headers: { 'Cache-Control': 'public, max-age=60, s-maxage=300, stale-while-revalidate=600' }, body: { data, pagination } };
   }
 
   if (normalizedPath.startsWith('/events/')) {

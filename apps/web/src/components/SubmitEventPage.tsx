@@ -147,13 +147,13 @@ export function SubmitEventPage() {
               <CheckCircle className="h-10 w-10" />
             </div>
             <h1 className="bg-linear-to-br from-white to-stone-500 bg-clip-text text-3xl font-black tracking-tighter text-transparent">
-              Event Submission Received!
+              Email draft ready
             </h1>
             <p className="mx-auto max-w-md text-sm leading-relaxed text-stone-400">
-              We have compiled your submission and pre-loaded your native mail client to send these details directly to <span className="text-emerald-400 font-bold font-mono">events@event-io.me</span>.
+              Your event details are ready to send. Complete the submission in your email app by sending the draft to <span className="text-emerald-400 font-bold font-mono">events@event-io.me</span>.
             </p>
             <div className="rounded-2xl border border-white/5 bg-black/60 p-6 text-left font-mono text-xs text-stone-400 space-y-2">
-              <div className="border-b border-white/5 pb-2 text-[10px] font-black text-stone-500 tracking-wider">PREVIEW SUBMITTED METADATA</div>
+              <div className="border-b border-white/5 pb-2 text-[10px] font-black text-stone-500 tracking-wider">EVENT DETAILS TO SEND</div>
               <div><strong className="text-white">Title:</strong> {formData.title}</div>
               <div><strong className="text-white">Category:</strong> {formData.category}</div>
               <div><strong className="text-white">Organizer:</strong> {formData.organizer}</div>
@@ -167,7 +167,7 @@ export function SubmitEventPage() {
                 )}`}
                 className="inline-flex items-center gap-2 rounded-full bg-white px-6 py-3 text-xs font-black tracking-widest text-black uppercase transition-all hover:scale-105 active:scale-95"
               >
-                <Mail className="h-4 w-4" /> Resend Email
+                <Mail className="h-4 w-4" /> Open Email Draft
               </a>
               <button
                 onClick={() => {
@@ -188,7 +188,7 @@ export function SubmitEventPage() {
                 }}
                 className="inline-flex items-center gap-2 rounded-full border border-white/10 hover:bg-white/5 px-6 py-3 text-xs font-bold text-white transition-colors"
               >
-                Submit Another Event
+                Prepare Another Event
               </button>
             </div>
           </div>

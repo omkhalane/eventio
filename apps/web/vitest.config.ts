@@ -6,14 +6,13 @@ export default defineConfig({
   plugins: [react()],
   resolve: {
     alias: {
-      '@': path.resolve(__dirname, 'apps/web/src'),
+      '@': path.resolve(import.meta.dirname, 'src'),
     },
   },
   test: {
-    environment: 'jsdom',
+    environment: 'node',
     exclude: ['**/node_modules/**', '**/dist/**', 'tests/e2e/**'],
     globals: true,
-    setupFiles: ['./vitest.setup.ts'],
     coverage: {
       reporter: ['text', 'html'],
     },
