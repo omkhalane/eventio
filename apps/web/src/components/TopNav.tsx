@@ -17,11 +17,15 @@ import { Link } from 'react-router-dom';
 
 import { CATEGORIES, PLATFORMS } from '../constants';
 import { cn } from '../lib/utils';
-import { CalendarEvent, EventCategory, FilterState } from '../types';
+import { CalendarEvent, EventCategory, FilterState, ViewMode } from '../types';
 
 const LOGO_IMAGE = '/assets/logo.svg';
 
 interface TopNavProps {
+  viewMode: ViewMode;
+  setViewMode: (mode: ViewMode) => void;
+  refreshing: boolean;
+  onRefresh: () => void;
   searchQuery: string;
   setSearchQuery: (query: string) => void;
   filters: FilterState;
@@ -36,6 +40,10 @@ interface TopNavProps {
 }
 
 export default function TopNav({
+  viewMode,
+  setViewMode,
+  refreshing,
+  onRefresh,
   searchQuery,
   setSearchQuery,
   filters,
@@ -48,6 +56,7 @@ export default function TopNav({
   upcomingEvents,
   onEventClick,
 }: TopNavProps) {
+  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isFilterOpen, setIsFilterOpen] = useState(false);
   const [isHelpOpen, setIsHelpOpen] = useState(false);
   const [isProfileOpen, setIsProfileOpen] = useState(false);
@@ -73,6 +82,7 @@ export default function TopNav({
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         setSearchQuery('');
+        setIsSettingsOpen(false); setIsFilterOpen(false); setIsHelpOpen(false); setIsProfileOpen(false); setIsMobileMenuOpen(false);
       }
     };
 
@@ -85,8 +95,8 @@ export default function TopNav({
   }, []);
 
   const availablePlatforms = useMemo(() => {
-    return PLATFORMS.sort();
-  }, []);
+    return [...new Set(allEvents.length ? allEvents.map(e => e.platform) : PLATFORMS)].sort();
+  }, [allEvents]);
 
   const toggleCategory = (cat: EventCategory) => {
     const newCats = filters.categories.includes(cat)
@@ -104,12 +114,17 @@ export default function TopNav({
 
 
 
+  const searchResults = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return q.length > 1 ? allEvents.filter(e => [e.title, e.platform, ...e.tags].some(value => value.toLowerCase().includes(q))).slice(0, 8) : [];
+  }, [allEvents, searchQuery]);
+
   return (
-    <header className="border-border bg-card sticky top-0 z-40 flex h-14 items-center border-b px-6">
+    <header className="border-border bg-card sticky top-0 z-40 flex h-14 items-center border-b px-2 sm:px-4 lg:px-6">
       {/* Logo Area (aligned with Sidebar) */}
       <Link
         to="/"
-        className="group flex w-[256px] shrink-0 items-center transition-opacity hover:opacity-90"
+        className="group flex w-auto shrink-0 mr-2 lg:w-[256px] lg:mr-0 items-center transition-opacity hover:opacity-90"
       >
         <span className="border-border bg-card group-hover:bg-muted flex h-9 w-9 items-center justify-center rounded-xl border shadow-sm transition-all">
           <img
@@ -118,14 +133,14 @@ export default function TopNav({
             className="h-6 w-6 rounded-md transition-transform group-hover:scale-110"
           />
         </span>
-        <span className="ml-2.5 font-sans text-[20px] font-bold tracking-[-0.03em] text-stone-900 select-none">
+        <span className="ml-2.5 hidden sm:inline font-sans text-[20px] font-bold tracking-[-0.03em] text-foreground select-none">
           EventIO
         </span>
       </Link>
 
       {/* Main Content Area (aligned with MainCalendar) */}
       <div className="flex min-w-0 flex-1 items-center justify-between">
-        <div className="flex flex-1 items-center gap-6">
+        <div className="flex min-w-0 flex-1 items-center gap-1 sm:gap-3 lg:gap-6">
           <div className="group relative w-full max-w-md">
             <div className="text-muted-foreground group-focus-within:text-foreground pointer-events-none absolute inset-y-0 left-3 flex items-center transition-colors">
               <Search className="h-4 w-4" />
@@ -140,21 +155,14 @@ export default function TopNav({
 
             {/* Search Dropdown */}
             <AnimatePresence>
-              {searchQuery.length > 1 && (
+              {searchQuery.trim().length > 1 && (
                 <motion.div
                   initial={{ opacity: 0, y: 4 }}
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: 4 }}
                   className="bg-card border-border custom-scrollbar absolute top-full right-0 left-0 z-60 mt-2 max-h-100 overflow-hidden overflow-y-auto rounded-2xl border shadow-2xl"
                 >
-                  {allEvents
-                    .filter(
-                      (e) =>
-                        e.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                        e.platform.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                        e.tags?.some((t) => t.toLowerCase().includes(searchQuery.toLowerCase())),
-                    )
-                    .slice(0, 8)
+                  {searchResults
                     .map((event) => (
                       <button
                         key={event.id}
@@ -184,9 +192,7 @@ export default function TopNav({
                         </div>
                       </button>
                     ))}
-                  {allEvents.filter((e) =>
-                    e.title.toLowerCase().includes(searchQuery.toLowerCase()),
-                  ).length === 0 && (
+                  {searchResults.length === 0 && (
                     <div className="p-8 text-center">
                       <p className="text-muted-foreground text-sm font-bold">No matches found</p>
                     </div>
@@ -199,7 +205,7 @@ export default function TopNav({
           <div className="relative">
             <div className="flex items-center gap-2">
               <button
-                onClick={() => setIsFilterOpen(!isFilterOpen)}
+                onClick={() => setIsFilterOpen(!isFilterOpen)} aria-label="Filters" aria-expanded={isFilterOpen}
                 className={cn(
                   'hover:bg-muted border-border/50 flex items-center gap-2 rounded-xl border p-2 px-3 font-bold shadow-sm transition-all',
                   isFilterOpen
@@ -211,7 +217,7 @@ export default function TopNav({
                 <span className="hidden text-[10px] tracking-widest uppercase sm:inline">
                   Filters
                 </span>
-                {(filters.categories.length > 0 || filters.platforms.length > 0) && (
+                {(filters.categories.length > 0 || filters.platforms.length > 0 || filters.mode !== 'all') && (
                   <span className="bg-primary h-1.5 w-1.5 rounded-full" />
                 )}
               </button>
@@ -219,7 +225,7 @@ export default function TopNav({
               <button
                 onClick={() => setIsHelpOpen(true)}
                 className="text-muted-foreground hover:text-foreground hover:bg-muted rounded-xl p-2 transition-all"
-                title="Keyboard Shortcuts"
+                title="Keyboard Shortcuts" aria-label="Keyboard shortcuts"
               >
                 <Info className="h-4 w-4" />
               </button>
@@ -233,7 +239,7 @@ export default function TopNav({
                     initial={{ opacity: 0, y: 10, scale: 0.95 }}
                     animate={{ opacity: 1, y: 0, scale: 1 }}
                     exit={{ opacity: 0, y: 10, scale: 0.95 }}
-                    className="bg-card border-border absolute top-full left-0 z-50 mt-2 flex max-h-[85vh] w-70 flex-col rounded-2xl border p-4 shadow-2xl md:w-[320px]"
+                    className="bg-card border-border fixed top-14 right-2 z-50 mt-2 flex max-h-[85vh] w-[min(20rem,calc(100vw-1rem))] sm:absolute sm:top-full sm:right-0 flex-col rounded-2xl border p-4 shadow-2xl md:w-[320px]"
                   >
                     <div className="mb-4 flex items-center justify-between px-1">
                       <h3 className="text-muted-foreground text-[10px] font-black tracking-[0.2em] uppercase">
@@ -334,7 +340,7 @@ export default function TopNav({
           </Link>
 
           <button
-            onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+            onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)} aria-label="Open menu" aria-expanded={isMobileMenuOpen}
             className="flex items-center justify-center rounded-xl border border-transparent p-2 text-stone-700 transition-all hover:bg-muted md:hidden dark:text-stone-300"
           >
             <Menu className="h-5 w-5" />
@@ -359,26 +365,23 @@ export default function TopNav({
           <button
             onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')}
             className="hover:bg-muted text-muted-foreground hover:text-foreground hover:border-border rounded-xl border border-transparent p-2.5 transition-all"
-            title="Toggle Theme"
+            title="Toggle Theme" aria-label="Toggle theme"
           >
             {theme === 'light' ? <Moon className="h-5 w-5" /> : <Sun className="h-5 w-5" />}
           </button>
 
-          <a
-            href="https://github.com/omkhalane/eventio/issues"
-            target="_blank"
-            rel="noopener noreferrer"
+          <button type="button" onClick={() => setIsSettingsOpen(true)} aria-label="Settings"
             className="hover:bg-muted text-muted-foreground hover:text-foreground hover:border-border rounded-xl border border-transparent p-2.5 transition-all"
             title="Settings"
           >
             <Settings className="h-5 w-5" />
-          </a>
+          </button>
 
           <div className="bg-border mx-1 h-6 w-px"></div>
 
           <div className="relative">
             <button
-              onClick={() => setIsProfileOpen(!isProfileOpen)}
+              onClick={() => setIsProfileOpen(!isProfileOpen)} aria-label="Account menu" aria-expanded={isProfileOpen}
               className="group bg-muted flex h-10 w-10 items-center justify-center overflow-hidden rounded-full border-[1.5px] border-black transition-transform active:scale-95"
             >
               {googleUser?.photoURL ? (
@@ -452,6 +455,29 @@ export default function TopNav({
           </div>
         </div>
 
+        {isSettingsOpen && (
+          <div role="dialog" aria-modal="true" aria-labelledby="settings-heading" className="fixed inset-0 z-100 flex items-center justify-center p-4">
+            <button type="button" aria-label="Close settings" onClick={() => setIsSettingsOpen(false)} className="bg-background/70 absolute inset-0 backdrop-blur-sm" />
+            <section className="bg-card border-border relative w-full max-w-md max-h-[85vh] overflow-auto rounded-2xl border p-6 shadow-2xl">
+              <div className="flex items-center justify-between gap-3">
+                <h2 id="settings-heading" className="text-lg font-bold">Settings</h2>
+                <button type="button" autoFocus aria-label="Close settings" onClick={() => setIsSettingsOpen(false)} className="hover:bg-muted rounded-lg p-2"><X className="h-5 w-5" /></button>
+              </div>
+              <p className="text-muted-foreground mt-1 text-xs">Preferences are saved on this device.</p>
+              <div className="mt-6 space-y-5">
+                <div><h3 className="text-sm font-semibold mb-2">Appearance</h3><div className="grid grid-cols-2 gap-2">
+                  {(['light', 'dark'] as const).map(value => <button type="button" key={value} aria-pressed={theme === value} onClick={() => setTheme(value)} className={cn('flex items-center justify-center gap-2 rounded-xl border p-3 text-sm capitalize', theme === value ? 'bg-foreground text-background' : 'hover:bg-muted')}>{value === 'light' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}{value}</button>)}
+                </div></div>
+                <div><h3 className="text-sm font-semibold mb-2">Default calendar view</h3><div className="grid grid-cols-2 gap-2">
+                  {(['month', 'week', 'day', 'list'] as ViewMode[]).map(value => <button type="button" key={value} aria-pressed={viewMode === value} onClick={() => setViewMode(value)} className={cn('rounded-xl border p-2 text-sm capitalize', viewMode === value ? 'bg-foreground text-background' : 'hover:bg-muted')}>{value}</button>)}
+                </div></div>
+                <div className="border-border border-t pt-4"><h3 className="text-sm font-semibold">Event data</h3><p className="text-muted-foreground my-2 text-xs">{allEvents.length.toLocaleString()} events currently available</p><button type="button" disabled={refreshing} onClick={onRefresh} className="rounded-xl border px-4 py-2 text-sm hover:bg-muted disabled:opacity-50">{refreshing ? 'Refreshing…' : 'Refresh events now'}</button></div>
+                <button type="button" onClick={() => { setFilters({categories: [], platforms: [], mode: 'all'}); setSearchQuery(''); setViewMode('month'); setTheme('light'); }} className="text-muted-foreground hover:text-foreground text-sm underline">Reset calendar preferences</button>
+                <div className="border-border border-t pt-4"><a href="https://github.com/omkhalane/eventio/issues" target="_blank" rel="noopener noreferrer" className="text-sm font-medium underline">Report a bug on GitHub</a></div>
+              </div>
+            </section>
+          </div>
+        )}
         <AnimatePresence>
           {isHelpOpen && (
             <div
@@ -642,12 +668,11 @@ export default function TopNav({
                         {theme === 'light' ? <Moon className="h-4 w-4" /> : <Sun className="h-4 w-4" />}
                         {theme === 'light' ? 'Dark Mode' : 'Light Mode'}
                       </button>
-                      <a
-                        href="https://github.com/omkhalane/eventio/issues"
+                      <button type="button" onClick={() => { setIsMobileMenuOpen(false); setIsSettingsOpen(true); }}
                         className="flex flex-1 items-center justify-center gap-2 rounded-xl border border-border p-3 text-sm font-medium transition-colors hover:bg-muted"
                       >
                         <Settings className="h-4 w-4" /> Settings
-                      </a>
+                      </button>
                     </div>
                   </div>
 

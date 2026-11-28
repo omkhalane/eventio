@@ -31,7 +31,7 @@ export const CATEGORIES = [
   {
     id: 'competitive_programming',
     label: 'Competitive Programming',
-    color: 'bg-balck-500',
+    color: 'bg-zinc-700',
   },
   {
     id: 'global_competition',

@@ -4,6 +4,53 @@ import { buildApiUrl } from './api';
 
 const SNAPSHOT_URL = 'https://raw.githubusercontent.com/omkhalane/eventio/main/DATA/calendar.json';
 const CACHE_KEY = 'eventio-calendar-v1';
+const listeners = new Set<(events: CalendarEvent[]) => void>();
+export function subscribeCalendar(listener: (events: CalendarEvent[]) => void) {
+  listeners.add(listener);
+  return () => { listeners.delete(listener); };
+}
+function publish(rows: any[], complete: boolean) {
+  const events = normalizeList(rows);
+  memory = { events, savedAt: complete ? Date.now() : 0 };
+  for (const listener of listeners) listener(events);
+  if (complete) {
+    try { localStorage.setItem(CACHE_KEY, JSON.stringify(memory)); } catch { /* IndexedDB handles large calendars */ }
+    void writeDiskCache(memory);
+  }
+  return events;
+}
+async function openCache(): Promise<IDBDatabase> {
+  return new Promise((resolve, reject) => {
+    const request = indexedDB.open('eventio-calendar', 1);
+    request.onupgradeneeded = () => request.result.createObjectStore('cache');
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+}
+async function writeDiskCache(value: unknown) {
+  try {
+    const db = await openCache();
+    const tx = db.transaction('cache', 'readwrite');
+    tx.objectStore('cache').put(value, CACHE_KEY);
+    tx.oncomplete = tx.onerror = tx.onabort = () => db.close();
+  } catch { /* storage unavailable */ }
+}
+async function restoreDiskCache() {
+  if (memory?.events.length) return;
+  try {
+    const db = await openCache();
+    const value = await new Promise<any>((resolve, reject) => {
+      const request = db.transaction('cache', 'readonly').objectStore('cache').get(CACHE_KEY);
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    db.close();
+    if (!memory?.events.length && Array.isArray(value?.events) && value.events.length) {
+      memory = { events: normalizeList(value.events), savedAt: Number(value.savedAt) || 0 };
+      for (const listener of listeners) listener(memory.events);
+    }
+  } catch { /* storage unavailable */ }
+}
 const TTL = 5 * 60 * 1000;
 let memory: { events: CalendarEvent[]; savedAt: number } | undefined;
 let inFlight: Promise<CalendarEvent[]> | undefined;
@@ -44,38 +91,66 @@ export function readCalendarCache(): CalendarEvent[] {
   return memory?.events || [];
 }
 
-async function fetchDatabase(): Promise<any[]> {
-  const all: any[] = [];
-  for (let page = 1; ; page++) {
-    const response = await fetch(buildApiUrl('/api/v1/events?limit=500&page=' + page), { signal: AbortSignal.timeout(20000) });
-    if (!response.ok) throw new Error('Event API failed: ' + response.status);
-    const result = await response.json();
-    if (!Array.isArray(result.data)) throw new Error('Invalid event response');
-    all.push(...result.data);
-    if (!result.pagination?.hasNext) return all;
-  }
+const PAGE_SIZE = 500;
+async function fetchPage(page: number, order = 'desc') {
+  const path = '/api/v1/events?limit=' + PAGE_SIZE + '&page=' + page + '&sort=start_date&order=' + order;
+  // Vercel serves the API alongside the frontend; never send preview traffic to a different deployment.
+  const url = typeof window !== 'undefined' && !['localhost', '127.0.0.1', '::1'].includes(window.location.hostname)
+    ? path : buildApiUrl(path);
+  const response = await fetch(url, { signal: AbortSignal.timeout(20000) });
+  if (!response.ok) throw new Error('Event API failed: ' + response.status);
+  const result = await response.json();
+  if (!Array.isArray(result.data) || !result.pagination || typeof result.pagination.hasNext !== 'boolean') throw new Error('Invalid event response');
+  return result;
 }
 
-export function loadCalendarEvents(): Promise<CalendarEvent[]> {
+async function fetchDatabase(onBatch: (rows: any[]) => void): Promise<any[]> {
+  const first = await fetchPage(1);
+  const all: any[] = [...first.data];
+  onBatch(all);
+  const total = Number(first.pagination.total);
+  if (!Number.isFinite(total) || total < 0) throw new Error('Invalid event count');
+  const pages = Math.ceil(total / PAGE_SIZE);
+  // A bounded parallel batch avoids the old nine sequential network round trips.
+  for (let page = 2; page <= pages; page += 3) {
+    const batch = await Promise.all(Array.from({ length: Math.min(3, pages - page + 1) }, (_, index) => fetchPage(page + index)));
+    for (const result of batch) all.push(...result.data);
+    onBatch(all);
+  }
+  return all;
+}
+
+async function fetchArchive(): Promise<any[] | null> {
+  try {
+    const response = await fetch(SNAPSHOT_URL, { signal: AbortSignal.timeout(10000) });
+    if (!response.ok) return null;
+    const data = await response.json();
+    return data.version === 1 && Array.isArray(data.events) ? data.events : null;
+  } catch { return null; }
+}
+
+export function loadCalendarEvents(force = false): Promise<CalendarEvent[]> {
   readCalendarCache();
   if (inFlight) return inFlight;
-  if (memory && Date.now() - memory.savedAt < TTL) return Promise.resolve(memory.events);
+  if (!force && memory?.events.length && Date.now() - memory.savedAt < TTL) return Promise.resolve(memory.events);
   inFlight = (async () => {
-    let rows: any[];
-    try {
-      const response = await fetch(SNAPSHOT_URL, { signal: AbortSignal.timeout(15000) });
-      if (!response.ok) throw new Error('Snapshot unavailable');
-      const data = await response.json();
-      if (data.version !== 1 || !Array.isArray(data.events)) throw new Error('Invalid snapshot');
-      rows = data.events;
-    } catch {
-      // Preserve any previously downloaded history if GitHub is temporarily unavailable.
-      rows = [...(memory?.events || []), ...await fetchDatabase()];
+    // Disk recovery is non-blocking; the current API and archive start together.
+    void restoreDiskCache();
+    let dbRows: any[] = [];
+    let archiveRows: any[] = [];
+    let archiveAvailable = false;
+    const merge = () => [...(memory?.events || []), ...archiveRows, ...dbRows];
+    const archive = fetchArchive().then(rows => {
+      if (rows) { archiveAvailable = true; archiveRows = rows; publish(merge(), false); }
+    });
+    const database = fetchDatabase(rows => { dbRows = rows; publish(merge(), false); });
+    const results = await Promise.allSettled([database, archive]);
+    if (results[0].status === 'rejected') {
+      if (archiveAvailable || memory?.events.length) publish(merge(), false);
+      throw results[0].reason;
     }
-    const events = normalizeList(rows);
-    memory = { events, savedAt: Date.now() };
-    try { localStorage.setItem(CACHE_KEY, JSON.stringify(memory)); } catch { /* large datasets remain in memory */ }
-    return events;
+    // Keep historical records during an archive outage, but remove stale live rows when the archive is available.
+    return publish([...(archiveAvailable ? [] : (memory?.events || [])), ...archiveRows, ...dbRows], true);
   })().finally(() => { inFlight = undefined; });
   return inFlight;
 }

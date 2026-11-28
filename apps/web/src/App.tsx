@@ -17,7 +17,7 @@ import {
 } from 'firebase/auth';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { motion } from 'motion/react';
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { HelmetProvider } from 'react-helmet-async';
 import { BrowserRouter as Router, Link, Navigate, Route, Routes, useSearchParams } from 'react-router-dom';
 
@@ -55,7 +55,7 @@ import { SubscriptionModal } from './components/SubscriptionModal';
 import TopNav from './components/TopNav';
 import { CATEGORIES } from './constants';
 import { buildApiUrl } from './lib/api';
-import { loadCalendarEvents, readCalendarCache } from './lib/calendarData';
+import { loadCalendarEvents, readCalendarCache, subscribeCalendar } from './lib/calendarData';
 import { auth, googleProvider } from './lib/firebase';
 import { cn } from './lib/utils';
 import { CalendarEvent, FilterState, ViewMode } from './types';
@@ -65,7 +65,10 @@ const CalendarApp = () => {
   const [selectedDate, setSelectedDate] = useState(() => new Date());
   const [currentMonth, setCurrentMonth] = useState(() => new Date());
   const [searchQuery, setSearchQuery] = useState('');
-  const [viewMode, setViewMode] = useState<ViewMode>('month');
+  const [viewMode, setViewMode] = useState<ViewMode>(() => {
+    try { const saved = localStorage.getItem('app-view'); return ['month', 'week', 'day', 'list'].includes(saved || '') ? saved as ViewMode : 'month'; } catch { return 'month'; }
+  });
+  useEffect(() => { try { localStorage.setItem('app-view', viewMode); } catch { /* storage unavailable */ } }, [viewMode]);
   const [selectedEvent, setSelectedEvent] = useState<CalendarEvent | null>(null);
   const [searchParams, setSearchParams] = useSearchParams();
   const [isLoading, setIsLoading] = useState(() => readCalendarCache().length === 0);
@@ -73,7 +76,8 @@ const CalendarApp = () => {
   const [theme, setTheme] = useState<'light' | 'dark'>(() => {
     if (typeof window === 'undefined') return 'light';
     try {
-      return (localStorage.getItem('app-theme') as 'light' | 'dark') || 'light';
+      const saved = localStorage.getItem('app-theme');
+      return saved === 'dark' || saved === 'light' ? saved : window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
     } catch {
       return 'light';
     }
@@ -98,9 +102,9 @@ const CalendarApp = () => {
       if (saved) {
         const parsed = JSON.parse(saved);
         return {
-          categories: parsed.categories || [],
-          platforms: parsed.platforms || [],
-          mode: parsed.mode || 'all',
+          categories: Array.isArray(parsed.categories) ? parsed.categories.filter((value: string) => CATEGORIES.some(c => c.id === value)) : [],
+          platforms: Array.isArray(parsed.platforms) ? parsed.platforms.filter((value: unknown) => typeof value === 'string') : [],
+          mode: ['all', 'online', 'offline', 'hybrid'].includes(parsed.mode) ? parsed.mode : 'all',
         };
       }
       return {
@@ -141,10 +145,7 @@ const CalendarApp = () => {
   }, [theme]);
 
   const handleGoogleSignIn = async () => {
-    if (!auth) {
-      console.warn('Firebase Auth is not initialized');
-      return;
-    }
+    if (!auth) { alert('Sign-in is unavailable in this environment. Calendar browsing is still available.'); return; }
     try {
       const result = await signInWithPopup(auth, googleProvider);
       const credential = GoogleAuthProvider.credentialFromResult(result);
@@ -247,21 +248,22 @@ const CalendarApp = () => {
     }
   };
 
-  useEffect(() => {
-    let mounted = true;
-    const refresh = () => {
-      loadCalendarEvents().then(data => {
-        if (mounted) { setEvents(data); setLoadError(false); }
-      }).catch(error => {
-        console.error('Calendar refresh failed', error);
-        if (mounted) setLoadError(true);
-      }).finally(() => { if (mounted) setIsLoading(false); });
-    };
-    refresh();
-    const timer = window.setInterval(refresh, 5 * 60 * 1000);
-    window.addEventListener('online', refresh);
-    return () => { mounted = false; window.clearInterval(timer); window.removeEventListener('online', refresh); };
+  const [refreshing, setRefreshing] = useState(false);
+  const refresh = useCallback(async (force = false) => {
+    setRefreshing(true);
+    try { const data = await loadCalendarEvents(force); setEvents(data); setLoadError(false); }
+    catch (error) { console.error('Calendar refresh failed', error); setLoadError(true); }
+    finally { setRefreshing(false); setIsLoading(false); }
   }, []);
+
+  useEffect(() => {
+    const unsubscribe = subscribeCalendar(data => { setEvents(data); if (data.length) setIsLoading(false); });
+    void refresh();
+    const retry = () => { void refresh(); };
+    const timer = window.setInterval(retry, loadError ? 15000 : 5 * 60 * 1000);
+    window.addEventListener('online', retry);
+    return () => { unsubscribe(); window.clearInterval(timer); window.removeEventListener('online', retry); };
+  }, [refresh, loadError]);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -359,6 +361,10 @@ const CalendarApp = () => {
       )}
     >
       <TopNav
+        viewMode={viewMode}
+        setViewMode={setViewMode}
+        refreshing={refreshing}
+        onRefresh={() => { void refresh(true); }}
         searchQuery={searchQuery}
         setSearchQuery={setSearchQuery}
         filters={filters}
@@ -408,7 +414,7 @@ const CalendarApp = () => {
 
           <MiniCalendar
             selectedDate={selectedDate}
-            onDateSelect={setSelectedDate}
+            onDateSelect={(date) => { setSelectedDate(date); setCurrentMonth(date); }}
             currentMonth={currentMonth}
             setCurrentMonth={setCurrentMonth}
           />
@@ -463,8 +469,8 @@ const CalendarApp = () => {
           </div>
         </div>
 
-        <motion.div className="bg-background relative min-w-0 flex-1 p-1">
-          {loadError && <div role="status" className="text-muted-foreground px-3 py-1 text-xs">Unable to refresh events. Cached events remain available; retrying automatically.</div>}
+        <motion.div className="bg-background relative flex min-w-0 flex-1 flex-col p-1">
+          <div role="status" className="text-muted-foreground flex flex-wrap items-center justify-between gap-2 px-3 py-1 text-xs"><span>{loadError ? (events.length ? 'Could not refresh all events. Showing available events; retrying.' : 'Could not load events. Check your connection or retry.') : refreshing ? (events.length ? 'Refreshing events… ' + events.length.toLocaleString() + ' available' : 'Loading events…') : events.length.toLocaleString() + ' events available across all dates'}</span>{loadError && <button type="button" onClick={() => { void refresh(true); }} disabled={refreshing} className="text-foreground font-semibold underline disabled:opacity-50">Retry now</button>}</div>
           <MainCalendar
             selectedDate={selectedDate}
             setSelectedDate={setSelectedDate}

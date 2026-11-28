@@ -7,7 +7,6 @@ import {
   endOfMonth,
   endOfWeek,
   format,
-  isAfter,
   isSameDay,
   isSameMonth,
   isToday,
@@ -432,10 +431,10 @@ export default function MainCalendar({
           ? direction === 'next'
             ? addYears(selectedDate, 1)
             : subYears(selectedDate, 1)
-          : viewMode === 'month'
+          : (viewMode === 'month' || viewMode === 'list')
             ? direction === 'next'
-              ? addMonths(selectedDate, 1)
-              : subMonths(selectedDate, 1)
+              ? addMonths(currentMonth, 1)
+              : subMonths(currentMonth, 1)
             : viewMode === 'week'
               ? direction === 'next'
                 ? addWeeks(selectedDate, 1)
@@ -447,7 +446,7 @@ export default function MainCalendar({
       setSelectedDate(targetDate);
       setCurrentMonth(targetDate);
     },
-    [selectedDate, setCurrentMonth, setSelectedDate, viewMode],
+    [currentMonth, selectedDate, setCurrentMonth, setSelectedDate, viewMode],
   );
 
   const handleKeyDown = React.useCallback(
@@ -467,7 +466,7 @@ export default function MainCalendar({
 
       const key = e.key.toLowerCase();
 
-      if (viewMode !== 'list') {
+      {
         if (key === 'arrowleft' || key === 'a') {
           e.preventDefault();
           navigateByShortcut('previous', 'primary');
@@ -565,7 +564,7 @@ export default function MainCalendar({
   const filteredEvents = useMemo(() => {
     return events.filter((event) => {
       const matchesSearch =
-        event.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        [event.title, event.platform, ...event.tags].some(value => value.toLowerCase().includes(searchQuery.trim().toLowerCase())) ||
         String(event.description || event.extra?.description || '').toLowerCase().includes(searchQuery.toLowerCase());
 
       const matchesCategory =
@@ -574,7 +573,7 @@ export default function MainCalendar({
         filters.platforms.length === 0 || filters.platforms.includes(event.platform);
 
       let matchesMode = true;
-      if (filters.mode === 'online') matchesMode = event.is_online;
+      if (filters.mode === 'online') matchesMode = event.mode === 'online' || (!event.mode && event.is_online);
       if (filters.mode === 'offline') matchesMode = event.mode === 'offline';
       if (filters.mode === 'hybrid')
         matchesMode = event.mode === 'hybrid';
@@ -613,18 +612,19 @@ export default function MainCalendar({
   const listedEvents = useMemo(() => {
     if (viewMode !== 'list') return [];
 
-    const today = startOfDay(new Date());
+    const first = startOfMonth(currentMonth);
+    const last = endOfMonth(currentMonth);
     const sortedEvents = [...filteredEvents].sort(
       (a, b) => new Date(a.start_time).getTime() - new Date(b.start_time).getTime(),
     );
 
     const groups: { date: Date; events: CalendarEvent[] }[] = [];
 
-    // Get all unique dates from today onwards
+    // Show the selected month, including historical events.
     const dates = new Set<string>();
     sortedEvents.forEach((e) => {
       const day = startOfDay(new Date(e.start_time));
-      if (!isAfter(today, day) || isSameDay(today, day)) {
+      if (day >= first && day <= last) {
         dates.add(day.toISOString());
       }
     });
@@ -639,12 +639,13 @@ export default function MainCalendar({
     });
 
     return groups;
-  }, [filteredEvents, viewMode]);
+  }, [filteredEvents, viewMode, currentMonth]);
 
   return (
     <div
       data-main-calendar="true"
       onKeyDown={handleKeyDown}
+      tabIndex={0}
       className={cn(
         'bg-card border-border relative flex flex-1 flex-col overflow-hidden rounded-3xl border shadow-sm',
         'h-full',
@@ -697,28 +698,18 @@ export default function MainCalendar({
       </AnimatePresence>
 
       {/* Header */}
-      <div className="border-border bg-background/50 flex items-center gap-4 border-b px-8 py-4">
+      <div className="border-border bg-background/50 flex flex-wrap items-center gap-2 border-b px-2 py-2 sm:px-4 lg:px-8 lg:py-4">
         {/* Navigation logic correctly placed here */}
         <div className="flex flex-1 items-center gap-4">
           <div className="flex items-center gap-1">
             <button
-              onClick={() => {
-                if (viewMode === 'month') setCurrentMonth(subMonths(currentMonth, 1));
-                else if (viewMode === 'week')
-                  setSelectedDate(new Date(selectedDate.getTime() - 7 * 24 * 60 * 60 * 1000));
-                else setSelectedDate(new Date(selectedDate.getTime() - 24 * 60 * 60 * 1000));
-              }}
+              onClick={() => navigateByShortcut('previous', 'primary')} aria-label="Previous period"
               className="hover:bg-muted text-muted-foreground hover:text-foreground border-border rounded-md border p-1.5 transition-colors"
             >
               <ChevronLeft className="h-4 w-4" />
             </button>
             <button
-              onClick={() => {
-                if (viewMode === 'month') setCurrentMonth(addMonths(currentMonth, 1));
-                else if (viewMode === 'week')
-                  setSelectedDate(new Date(selectedDate.getTime() + 7 * 24 * 60 * 60 * 1000));
-                else setSelectedDate(new Date(selectedDate.getTime() + 24 * 60 * 60 * 1000));
-              }}
+              onClick={() => navigateByShortcut('next', 'primary')} aria-label="Next period"
               className="hover:bg-muted text-muted-foreground hover:text-foreground border-border rounded-md border p-1.5 transition-colors"
             >
               <ChevronRight className="h-4 w-4" />
@@ -746,10 +737,9 @@ export default function MainCalendar({
           {(['month', 'week', 'day', 'list'] as ViewMode[]).map((mode) => (
             <button
               key={mode}
-              onClick={() => setViewMode(mode)}
+              onClick={() => { if (mode === 'day' || mode === 'week') { if (!isSameMonth(selectedDate, currentMonth)) setSelectedDate(startOfMonth(currentMonth)); } setViewMode(mode); }} aria-pressed={viewMode === mode}
               className={cn(
-                'rounded-md px-3 py-1 text-xs font-medium transition-all',
-                (mode === 'week' || mode === 'day') ? 'hidden sm:block' : '',
+                'rounded-md px-2 sm:px-3 py-1 text-xs font-medium transition-all',
                 viewMode === mode
                   ? 'bg-background text-foreground shadow-sm'
                   : 'text-muted-foreground hover:text-foreground',
@@ -786,7 +776,7 @@ export default function MainCalendar({
 
       {/* List View */}
       {viewMode === 'list' && (
-        <div className="bg-background custom-scrollbar flex-1 overflow-auto p-8">
+        <div className="bg-background custom-scrollbar flex-1 overflow-auto p-3 sm:p-8">
           <div className="mx-auto max-w-3xl space-y-12">
             {isLoading ? (
               <div className="space-y-8">

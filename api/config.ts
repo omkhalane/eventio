@@ -2,7 +2,7 @@ import type { VercelRequest, VercelResponse } from '@vercel/node';
 
 function buildPublicConfig() {
   const publicConfig = {
-    apiBaseUrl: process.env.PUBLIC_API_BASE_URL || 'https://event-io.me',
+    apiBaseUrl: '', // Same-origin API for each Vercel deployment.
     siteUrl: process.env.PUBLIC_SITE_URL || 'https://event-io.me',
     firebaseApiKey: process.env.PUBLIC_FIREBASE_API_KEY,
     firebaseAuthDomain: process.env.PUBLIC_FIREBASE_AUTH_DOMAIN,
@@ -16,7 +16,7 @@ function buildPublicConfig() {
     environment: process.env.NODE_ENV || 'production',
   };
 
-  return `window.__EVENTIO_CONFIG__=${JSON.stringify(publicConfig)};`;
+  return `window.__EVENTIO_CONFIG__=${JSON.stringify(publicConfig).replace(/</g, '\\u003c')};`;
 }
 
 export default function handler(_req: VercelRequest, res: VercelResponse) {
