@@ -17,7 +17,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 
 import { buildApiUrl } from '../lib/api';
-import { loadCalendarEvents, normalizeCalendarEvent } from '../lib/calendarData';
+import { loadCalendarEvents, normalizeCalendarEvent, readCalendarCache } from '../lib/calendarData';
 import { cn } from '../lib/utils';
 import { CalendarEvent } from '../types';
 import { Footer } from './Footer';
@@ -238,7 +238,7 @@ export default function EventDetailPage() {
         const res = await fetch(buildApiUrl(`/api/v1/events/${slug}`));
         if (!res.ok) {
           if (res.status === 404) {
-            const archived = (await loadCalendarEvents()).find(item => item.slug === slug);
+            const archived = readCalendarCache().find(item => item.slug === slug) || (await loadCalendarEvents().catch(() => readCalendarCache())).find(item => item.slug === slug);
             if (archived) { setEvent(archived); return; }
             throw new Error('Event not found');
           }

@@ -614,7 +614,7 @@ export default function MainCalendar({
 
     const first = startOfMonth(currentMonth);
     const last = endOfMonth(currentMonth);
-    const sortedEvents = [...filteredEvents].sort(
+    const sortedEvents = filteredEvents.filter(e => { const day = new Date(e.start_time); return day >= first && day <= last; }).sort(
       (a, b) => new Date(a.start_time).getTime() - new Date(b.start_time).getTime(),
     );
 
