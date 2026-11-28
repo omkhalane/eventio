@@ -258,11 +258,11 @@ const CalendarApp = () => {
 
   useEffect(() => {
     const unsubscribe = subscribeCalendar(data => { setEvents(data); if (data.length) setIsLoading(false); });
-    void refresh();
     const retry = () => { void refresh(); };
+    const initial = window.setTimeout(retry, loadError ? 15000 : 0);
     const timer = window.setInterval(retry, loadError ? 15000 : 5 * 60 * 1000);
     window.addEventListener('online', retry);
-    return () => { unsubscribe(); window.clearInterval(timer); window.removeEventListener('online', retry); };
+    return () => { unsubscribe(); window.clearTimeout(initial); window.clearInterval(timer); window.removeEventListener('online', retry); };
   }, [refresh, loadError]);
 
   useEffect(() => {

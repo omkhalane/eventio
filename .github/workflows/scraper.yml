@@ -32,6 +32,7 @@ jobs:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           EVENTIO_DB_HIGH_WATER_MB: ${{ vars.EVENTIO_DB_HIGH_WATER_MB || '400' }}
           EVENTIO_RETENTION_DAYS: ${{ vars.EVENTIO_RETENTION_DAYS || '30' }}
+          EVENTIO_ENABLE_PRUNE: ${{ vars.EVENTIO_ENABLE_PRUNE || 'false' }}
         run: |
           set -euo pipefail
           pnpm --filter @eventio/workers exec tsx src/scripts/archiveEvents.ts publish
@@ -44,7 +45,11 @@ jobs:
           fi
           git fetch origin main
           git show origin/main:DATA/calendar.json | cmp - DATA/calendar.json
-          pnpm --filter @eventio/workers exec tsx src/scripts/archiveEvents.ts prune
+          if [ "${EVENTIO_ENABLE_PRUNE:-false}" = true ]; then
+            pnpm --filter @eventio/workers exec tsx src/scripts/archiveEvents.ts prune
+          else
+            echo 'Pruning disabled until archive integration verification; snapshot is published.'
+          fi
   scrape:
     needs: archive-before
     runs-on: ubuntu-latest
@@ -98,6 +103,7 @@ jobs:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           EVENTIO_DB_HIGH_WATER_MB: ${{ vars.EVENTIO_DB_HIGH_WATER_MB || '400' }}
           EVENTIO_RETENTION_DAYS: ${{ vars.EVENTIO_RETENTION_DAYS || '30' }}
+          EVENTIO_ENABLE_PRUNE: ${{ vars.EVENTIO_ENABLE_PRUNE || 'false' }}
         run: |
           set -euo pipefail
           pnpm --filter @eventio/workers exec tsx src/scripts/archiveEvents.ts publish
@@ -110,4 +116,8 @@ jobs:
           fi
           git fetch origin main
           git show origin/main:DATA/calendar.json | cmp - DATA/calendar.json
-          pnpm --filter @eventio/workers exec tsx src/scripts/archiveEvents.ts prune
+          if [ "${EVENTIO_ENABLE_PRUNE:-false}" = true ]; then
+            pnpm --filter @eventio/workers exec tsx src/scripts/archiveEvents.ts prune
+          else
+            echo 'Pruning disabled until archive integration verification; snapshot is published.'
+          fi

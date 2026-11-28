@@ -506,7 +506,7 @@ export default function MainCalendar({
         setViewMode('day');
       }
     },
-    [navigateByShortcut, setViewMode, viewMode],
+    [navigateByShortcut, setViewMode],
   );
 
   React.useEffect(() => {
