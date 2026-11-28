@@ -1,5 +1,7 @@
+import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
+
 import { closeDb, db, events, sql } from '@eventio/db';
-import { mkdir, readFile, writeFile, rename } from 'node:fs/promises';
+
 import { buildEventResponse } from '../../../api/src/lib/query.js';
 
 const root = new URL('../../../../', import.meta.url);

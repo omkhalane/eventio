@@ -1,13 +1,15 @@
-import { closeDb, db, events, eq, sql } from '@eventio/db';
 import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
+
+import { closeDb, db, eq, events, sql } from '@eventio/db';
+
 import { scrapeAtcoder } from '../../../../packages/scraper-core/src/atcoder.js';
 import { scrapeCodechef } from '../../../../packages/scraper-core/src/codechef.js';
 import { scrapeDevpost } from '../../../../packages/scraper-core/src/devpost.js';
 import { scrapeGeeksforgeeks } from '../../../../packages/scraper-core/src/geeksforgeeks.js';
 import { scrapeHackerrank } from '../../../../packages/scraper-core/src/hackerrank.js';
-import { NormalizedEventSchema } from '../../../../packages/scraper-core/src/schema.js';
 import { scrapeMlh } from '../../../../packages/scraper-core/src/mlh.js';
+import { NormalizedEventSchema } from '../../../../packages/scraper-core/src/schema.js';
 import { scrapeUnstop } from '../../../../packages/scraper-core/src/unstop.js';
 import { normalizeEvent } from './normalizer.js';
 

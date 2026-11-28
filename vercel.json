@@ -1,5 +1,4 @@
 {
-
   "rewrites": [
     {
       "source": "/api/v1/:path*",
@@ -19,5 +18,9 @@
     }
   ],
   "cleanUrls": true,
-  "trailingSlash": false
+  "trailingSlash": false,
+  "framework": "vite",
+  "installCommand": "npx --yes pnpm@10.17.1 install --no-frozen-lockfile",
+  "buildCommand": "pnpm --filter @eventio/web build",
+  "outputDirectory": "apps/web/dist"
 }

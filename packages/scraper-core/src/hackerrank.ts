@@ -1,7 +1,6 @@
 import { createBrowser, createPage } from './browser.js';
-import type { ScrapedEventRecord } from './types.js';
-
 import { parseUpcomingDate } from './hackerrankDate.js';
+import type { ScrapedEventRecord } from './types.js';
 
 export async function scrapeHackerrank(): Promise<ScrapedEventRecord[]> {
   const browser = await createBrowser();
