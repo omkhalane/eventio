@@ -15,6 +15,7 @@ try {
   for (const viewport of [{width: 1440, height: 900}, {width: 390, height: 844}]) {
     const context = await browser.newContext({viewport, colorScheme: 'light'});
     const page = await context.newPage();
+    console.log('Testing viewport', viewport.width, viewport.height);
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
     await page.route('https://raw.githubusercontent.com/**', route => route.fulfill({status: 404, body: '', headers: {'access-control-allow-origin':'*'}}));

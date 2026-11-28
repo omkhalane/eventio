@@ -357,7 +357,7 @@ const CalendarApp = () => {
   return (
     <div
       className={cn(
-        'bg-background selection:bg-primary/30 selection:text-foreground flex h-screen w-full flex-col overflow-hidden',
+        'bg-background selection:bg-primary/30 selection:text-foreground flex h-dvh w-full flex-col overflow-hidden',
       )}
     >
       <TopNav
