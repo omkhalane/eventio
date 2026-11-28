@@ -1,7 +1,5 @@
-import { createRequire } from 'node:module';
-
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { createElement as h } from 'react';
+import sharp from 'sharp';
 
 import { buildEventResponse, getEventBySlug } from '../apps/api/src/lib/query.js';
 
@@ -38,36 +36,31 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       ? date.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' })
       : 'Date to be announced';
 
-    const pill = (label: string, color: string) => h('div', {
-      style: { display: 'flex', padding: '8px 16px', borderRadius: 100, color, fontSize: 20, fontWeight: 700, border: '1px solid #333', backgroundColor: '#171717', textTransform: 'uppercase' },
-    }, label);
-    const image = h('div', {
-      style: { display: 'flex', flexDirection: 'column', width: '100%', height: '100%', backgroundColor: '#050505', color: 'white', padding: 64, fontFamily: 'sans-serif' },
-    },
-      h('div', { style: { display: 'flex', gap: 12 } }, pill(platform, '#fff'), pill(category, '#aaa')),
-      h('div', { style: { display: 'flex', flexDirection: 'column', flexGrow: 1, justifyContent: 'center' } },
-        h('div', { style: { display: 'flex', fontSize: title.length > 70 ? 48 : 64, fontWeight: 700, lineHeight: 1.1, maxWidth: 1050 } }, title),
-        h('div', { style: { display: 'flex', fontSize: 26, color: '#999', marginTop: 24, maxWidth: 1000 } }, description),
-      ),
-      h('div', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingTop: 30, borderTop: '1px solid #333' } },
-        h('div', { style: { display: 'flex', flexDirection: 'column' } },
-          h('div', { style: { display: 'flex', color: '#888', fontSize: 17, textTransform: 'uppercase' } }, 'Event date'),
-          h('div', { style: { display: 'flex', fontSize: 26, fontWeight: 700 } }, dateLabel),
-        ),
-        h('div', { style: { display: 'flex', alignItems: 'center', gap: 12, fontSize: 28, fontWeight: 700 } },
-          h('div', { style: { display: 'flex', width: 34, height: 34, border: '8px solid white', borderRadius: 100 } }),
-          'EVENTIO',
-        ),
-      ),
-    );
-
-    // Load the Node-compatible rendering export inside the handler, not during cold start.
-    // The current OG Node bundle contains a CommonJS WASM dependency. Supply
-    // Node's native require to its ESM interop shim before importing the bundle.
-    const runtime = globalThis as typeof globalThis & { require?: NodeRequire };
-    runtime.require ??= createRequire(process.cwd() + '/package.json');
-    const { ImageResponse } = await import('@vercel/og');
-    const png = Buffer.from(await new ImageResponse(image, { width: 1200, height: 630 }).arrayBuffer());
+    const escapeXml = (value: string) => value.replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' })[char] || char);
+    const wrap = (value: string, width: number, maxLines: number) => {
+      const words = value.trim().split(/\s+/).flatMap(word => word.length > width ? (word.match(new RegExp('.{1,' + width + '}', 'gu')) || []) : [word]);
+      const lines: string[] = [];
+      for (const word of words) {
+        if (lines.length && lines[lines.length - 1].length + word.length + 1 <= width) lines[lines.length - 1] += ' ' + word;
+        else lines.push(word);
+      }
+      const result = lines.slice(0, maxLines);
+      if (lines.length > maxLines) result[maxLines - 1] = result[maxLines - 1].slice(0, width - 1) + '…';
+      return result;
+    };
+    const titleLines = wrap(title, 30, 3);
+    const descriptionLines = wrap(description, 68, 2);
+    const textLines = (lines: string[], y: number, step: number, size: number, color: string, weight: number) =>
+      lines.map((line, index) => '<text x="64" y="' + (y + index * step) + '" font-size="' + size + '" fill="' + color + '" font-weight="' + weight + '">' + escapeXml(line) + '</text>').join('');
+    const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" font-family="DejaVu Sans, Arial, sans-serif">' +
+      '<rect width="1200" height="630" fill="#050505"/><circle cx="1040" cy="40" r="280" fill="#101010"/>' +
+      '<text x="64" y="91" font-size="20" font-weight="700" fill="#aaa">' + escapeXml(platform.toUpperCase() + '  ·  ' + category.toUpperCase()) + '</text>' +
+      textLines(titleLines, 180, 67, 58, '#ffffff', 700) +
+      textLines(descriptionLines, 415, 36, 26, '#a3a3a3', 400) +
+      '<path d="M64 500H1136" stroke="#333"/><text x="64" y="543" font-size="17" fill="#888">EVENT DATE</text>' +
+      '<text x="64" y="580" font-size="26" font-weight="700" fill="white">' + escapeXml(dateLabel) + '</text>' +
+      '<circle cx="935" cy="557" r="15" fill="none" stroke="white" stroke-width="7"/><text x="966" y="566" font-size="27" font-weight="700" fill="white">EVENTIO</text></svg>';
+    const png = await sharp(Buffer.from(svg)).png().toBuffer();
     res.setHeader('Content-Type', 'image/png');
     res.setHeader('Cache-Control', 'public, max-age=300, s-maxage=3600');
     if (req.method === 'HEAD') return res.status(200).end();
