@@ -566,7 +566,7 @@ export default function MainCalendar({
     return events.filter((event) => {
       const matchesSearch =
         event.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        (event.extra?.description || '').toLowerCase().includes(searchQuery.toLowerCase());
+        String(event.description || event.extra?.description || '').toLowerCase().includes(searchQuery.toLowerCase());
 
       const matchesCategory =
         filters.categories.length === 0 || filters.categories.includes(event.event_type as any);
@@ -575,9 +575,9 @@ export default function MainCalendar({
 
       let matchesMode = true;
       if (filters.mode === 'online') matchesMode = event.is_online;
-      if (filters.mode === 'offline') matchesMode = !event.is_online;
+      if (filters.mode === 'offline') matchesMode = event.mode === 'offline';
       if (filters.mode === 'hybrid')
-        matchesMode = event.is_online && (event.city !== null || event.country !== null);
+        matchesMode = event.mode === 'hybrid';
 
       return (
         matchesSearch && matchesCategory && matchesPlatform && matchesMode
@@ -585,11 +585,20 @@ export default function MainCalendar({
     });
   }, [events, searchQuery, filters]);
 
+  const eventsByDay = useMemo(() => {
+    const index = new Map<number, CalendarEvent[]>();
+    for (const event of filteredEvents) {
+      const key = startOfDay(new Date(event.start_time)).getTime();
+      if (!Number.isFinite(key)) continue;
+      const day = index.get(key) || [];
+      day.push(event);
+      index.set(key, day);
+    }
+    return index;
+  }, [filteredEvents]);
   const getEventsForDay = React.useCallback(
-    (day: Date) => {
-      return filteredEvents.filter((event) => isSameDay(new Date(event.start_time), day));
-    },
-    [filteredEvents],
+    (day: Date) => eventsByDay.get(startOfDay(day).getTime()) || [],
+    [eventsByDay],
   );
 
   const [eventsPopupDay, setEventsPopupDay] = React.useState<Date | null>(null);

@@ -1,70 +1,39 @@
 name: Dependabot auto-merge
-
 on:
-  pull_request_target:
-    types: [opened, synchronize, reopened, ready_for_review]
-
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+  schedule:
+    - cron: '41 */6 * * *'
+  workflow_dispatch:
 permissions:
   contents: write
   pull-requests: write
-
+  checks: read
 concurrency:
-  group: dependabot-merge-${{ github.event.pull_request.number }}
-  cancel-in-progress: true
-
+  group: dependabot-merge
+  cancel-in-progress: false
 jobs:
   merge:
-    if: github.event.pull_request.user.login == 'dependabot[bot]' && !github.event.pull_request.draft
+    if: github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'pull_request')
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
-      - name: Wait for CI checks
+      - name: Merge successful Dependabot PRs
         env:
-          PR_URL: ${{ github.event.pull_request.html_url }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
-
-          for attempt in {1..90}; do
-            checks="$(gh pr checks "$PR_URL" --json name,bucket 2>/dev/null || true)"
-
-            # Ignore this workflow's own check while it is running.
-            checks="$(echo "$checks" | jq '[.[] | select(.name == "Lint & Type Check" or .name == "Test")]')"
-
-            if [ "$checks" = "[]" ]; then
-              echo "Waiting for CI checks to appear..."
-              sleep 10
+          gh pr list --state open --author 'app/dependabot' --base main --limit 100 --json number,headRefOid,isDraft,author | jq -c '.[] | select(.isDraft == false and (.author.login == "app/dependabot" or .author.login == "dependabot[bot]"))' |
+          while IFS= read -r pr; do
+            number="$(jq -r .number <<< "$pr")"
+            sha="$(jq -r .headRefOid <<< "$pr")"
+            checks="$(gh pr checks "$number" --json name,bucket 2>/dev/null || true)"
+            if ! jq -e 'type == "array" and any(.[]; .name == "Lint & Type Check" and .bucket == "pass") and any(.[]; .name == "Test" and .bucket == "pass") and all(.[]; .bucket == "pass" or .bucket == "skipping")' <<< "$checks" >/dev/null; then
+              echo "PR $number is waiting for passing CI"
               continue
             fi
-
-            echo "$checks"
-
-            if echo "$checks" | jq -e 'any(.[]; .bucket == "fail" or .bucket == "cancel")' >/dev/null; then
-              echo "A CI check failed/cancelled. PR will not be merged."
-              exit 1
-            fi
-
-            if echo "$checks" | jq -e 'any(.[]; .bucket == "pending")' >/dev/null; then
-              echo "CI is still running..."
-              sleep 10
-              continue
-            fi
-
-            echo "All reported CI checks passed."
-            exit 0
+            # Do not bypass branch protection; compare the exact tested head.
+            gh pr merge "$number" --squash --delete-branch --match-head-commit "$sha" || echo "PR $number could not merge (branch protection, conflict or permissions)"
           done
-
-          echo "Timed out waiting for CI checks."
-          exit 1
-
-      - name: Approve Dependabot PR
-        env:
-          PR_URL: ${{ github.event.pull_request.html_url }}
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: gh pr review "$PR_URL" --approve || true
-
-      - name: Squash merge Dependabot PR
-        env:
-          PR_URL: ${{ github.event.pull_request.html_url }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: gh pr merge "$PR_URL" --squash --delete-branch --match-head-commit "$HEAD_SHA"

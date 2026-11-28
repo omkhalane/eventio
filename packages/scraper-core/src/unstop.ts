@@ -11,7 +11,7 @@ export const UNSTOP_URLS = [
   'https://unstop.com/conferences',
 ];
 
-const UNSTOP_STALE_PAGE_THRESHOLD = 9999999; // effectively no limit
+const UNSTOP_STALE_PAGE_THRESHOLD = 3; // stop after three consecutive empty or duplicate pages
 
 const LISTING_PATH_PREFIXES = [
   '/competitions/',
@@ -76,18 +76,20 @@ const collectPaginatedUnstopLinks = async () => {
   for (const baseUrl of UNSTOP_URLS) {
     let stalePages = 0;
 
-    for (let pageNumber = 1; ; pageNumber += 1) {
+    for (let pageNumber = 1; pageNumber <= 50; pageNumber += 1) {
       const connector = baseUrl.includes('?') ? '&' : '?';
       const listUrl = pageNumber === 1 ? baseUrl : `${baseUrl}${connector}page=${pageNumber}`;
 
       let html = '';
       try {
         const response = await fetch(listUrl, {
+          signal: AbortSignal.timeout(30000),
           headers: {
             'user-agent':
               'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36',
           },
         });
+        if (!response.ok) throw new Error('Listing HTTP ' + response.status);
         html = await response.text();
       } catch {
         stalePages += 1;
@@ -192,7 +194,7 @@ export async function scrapeUnstop(): Promise<ScrapedEventRecord[]> {
       let stableIterations = 0;
       let listings: Array<{ href: string; text: string }> = [];
 
-      for (;;) {
+      for (let iteration = 0; iteration < 60; iteration++) {
         listings = await gatherListingLinks(page);
         if (listings.length <= previousCount) {
           stableIterations += 1;
@@ -201,7 +203,7 @@ export async function scrapeUnstop(): Promise<ScrapedEventRecord[]> {
         }
         previousCount = listings.length;
 
-        if (stableIterations >= 1000) {
+        if (stableIterations >= 4 || iteration === 59) {
           break;
         }
 
@@ -239,7 +241,7 @@ export async function scrapeUnstop(): Promise<ScrapedEventRecord[]> {
 
   const results = dedupedListings.map((listing) => {
     const dateRange = extractDateRange(listing.text);
-    const fallbackTime = new Date().toISOString();
+    
 
     return {
       sourcePlatformId: 'unstop',
@@ -251,8 +253,8 @@ export async function scrapeUnstop(): Promise<ScrapedEventRecord[]> {
         listingUrl: listing.listUrl,
         listingText: listing.text || null,
         detailText: null,
-        startTime: dateRange?.startTime ? dateRange.startTime.toISOString() : fallbackTime,
-        endTime: dateRange?.endTime ? dateRange.endTime.toISOString() : fallbackTime,
+        startTime: dateRange?.startTime ? dateRange.startTime.toISOString() : null,
+        endTime: dateRange?.endTime ? dateRange.endTime.toISOString() : null,
         canonicalUrl: listing.href,
         tags: [],
       },

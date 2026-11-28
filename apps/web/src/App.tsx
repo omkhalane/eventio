@@ -15,7 +15,7 @@ import {
   signInWithPopup,
   signOut as firebaseSignOut,
 } from 'firebase/auth';
-import { ChevronLeft, ChevronRight, Infinity as InfinityIcon } from 'lucide-react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { motion } from 'motion/react';
 import React, { useEffect, useMemo, useState } from 'react';
 import { HelmetProvider } from 'react-helmet-async';
@@ -55,19 +55,21 @@ import { SubscriptionModal } from './components/SubscriptionModal';
 import TopNav from './components/TopNav';
 import { CATEGORIES } from './constants';
 import { buildApiUrl } from './lib/api';
+import { loadCalendarEvents, readCalendarCache } from './lib/calendarData';
 import { auth, googleProvider } from './lib/firebase';
 import { cn } from './lib/utils';
 import { CalendarEvent, FilterState, ViewMode } from './types';
 
 const CalendarApp = () => {
-  const [events, setEvents] = useState<CalendarEvent[]>([]);
+  const [events, setEvents] = useState<CalendarEvent[]>(readCalendarCache);
   const [selectedDate, setSelectedDate] = useState(() => new Date());
   const [currentMonth, setCurrentMonth] = useState(() => new Date());
   const [searchQuery, setSearchQuery] = useState('');
   const [viewMode, setViewMode] = useState<ViewMode>('month');
   const [selectedEvent, setSelectedEvent] = useState<CalendarEvent | null>(null);
   const [searchParams, setSearchParams] = useSearchParams();
-  const [isLoading, setIsLoading] = useState(false);
+  const [isLoading, setIsLoading] = useState(() => readCalendarCache().length === 0);
+  const [loadError, setLoadError] = useState(false);
   const [theme, setTheme] = useState<'light' | 'dark'>(() => {
     if (typeof window === 'undefined') return 'light';
     try {
@@ -90,7 +92,7 @@ const CalendarApp = () => {
   }, []);
 
   const [filters, setFilters] = useState<FilterState>(() => {
-    if (typeof window === 'undefined') return { categories: [], platforms: [], tags: [], mode: 'all' };
+    if (typeof window === 'undefined') return { categories: [], platforms: [], mode: 'all' };
     try {
       const saved = localStorage.getItem('app-filters');
       if (saved) {
@@ -246,94 +248,20 @@ const CalendarApp = () => {
   };
 
   useEffect(() => {
-    async function fetchEvents() {
-      setIsLoading(true);
-      try {
-        const params = new URLSearchParams();
-        if (filters.platforms && filters.platforms.length > 0) {
-          params.set('platforms', filters.platforms.join(','));
-        }
-        if (filters.categories && filters.categories.length > 0) {
-          params.set('categories', filters.categories.join(','));
-        }
-
-        if (searchQuery && searchQuery.length > 1) {
-          params.set('search', searchQuery);
-        }
-
-        // Fetch events for the current calendar view context
-        const fetchStart = subMonths(currentMonth, 1).toISOString();
-        const fetchEnd = addMonths(currentMonth, 2).toISOString();
-        params.set('startDate', fetchStart);
-        params.set('endDate', fetchEnd);
-        params.set('limit', '500');
-
-        const res = await fetch(buildApiUrl(`/api/v1/events?${params.toString()}`));
-        if (!res.ok) throw new Error('Failed to fetch events');
-
-        const json = await res.json();
-        const data = json.data;
-
-        if (data) {
-          const formattedEvents: CalendarEvent[] = data.map((ev: any) => {
-            // Map API category / subcategory / platform / tags to frontend-specific event_type categories
-            let event_type = ev.event_type || 'community_event';
-
-            if (event_type === 'event' || event_type === 'contest' || !event_type) {
-              const category = (ev.category || '').toLowerCase();
-              const subcategory = (ev.subcategory || '').toLowerCase();
-              const platform = (ev.platform || '').toLowerCase();
-              const tags = (ev.tags || []).map((t: string) => t.toLowerCase());
-
-              if (
-                category.includes('competitive') ||
-                subcategory.includes('competitive') ||
-                platform === 'codeforces' ||
-                platform === 'leetcode' ||
-                platform === 'atcoder' ||
-                platform === 'codechef' ||
-                platform === 'hackerrank'
-              ) {
-                event_type = 'competitive_programming';
-              } else if (
-                platform === 'mlh' ||
-                platform === 'devpost' ||
-                tags.includes('hackathon') ||
-                subcategory.includes('hackathon')
-              ) {
-                event_type = 'hackathon';
-              } else if (
-                category.includes('hiring') ||
-                subcategory.includes('hiring') ||
-                platform === 'unstop'
-              ) {
-                event_type = 'hiring_challenge';
-              } else {
-                event_type = 'community_event';
-              }
-            }
-
-            return {
-              ...ev,
-              start_time: ev.startTime || ev.start_time,
-              end_time: ev.endTime || ev.end_time,
-              event_type,
-              platform: ev.platform || 'Unknown',
-              tags: ev.tagsJson || ev.tags || [],
-              extra: ev.platformsJson || ev.extra || {},
-            };
-          });
-          setEvents(formattedEvents);
-        }
-      } catch (error) {
-        console.error('Error fetching from API:', error);
-      } finally {
-        setIsLoading(false);
-      }
-    }
-
-    fetchEvents();
-  }, [filters, searchQuery, currentMonth]);
+    let mounted = true;
+    const refresh = () => {
+      loadCalendarEvents().then(data => {
+        if (mounted) { setEvents(data); setLoadError(false); }
+      }).catch(error => {
+        console.error('Calendar refresh failed', error);
+        if (mounted) setLoadError(true);
+      }).finally(() => { if (mounted) setIsLoading(false); });
+    };
+    refresh();
+    const timer = window.setInterval(refresh, 5 * 60 * 1000);
+    window.addEventListener('online', refresh);
+    return () => { mounted = false; window.clearInterval(timer); window.removeEventListener('online', refresh); };
+  }, []);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -445,24 +373,6 @@ const CalendarApp = () => {
       />
 
       <main className="flex flex-1 overflow-hidden">
-        {isLoading && events.length === 0 && (
-          <div className="bg-background/80 fixed inset-0 z-100 flex flex-col items-center justify-center gap-6 backdrop-blur-md">
-            <motion.div
-              animate={{ scale: [1, 1.1, 1], rotate: [0, 5, -5, 0] }}
-              transition={{ duration: 2, repeat: Infinity, ease: 'easeInOut' }}
-              className="bg-foreground relative flex h-24 w-24 items-center justify-center overflow-hidden rounded-3xl shadow-2xl"
-            >
-              <InfinityIcon className="text-background relative z-10 h-12 w-12" strokeWidth={3} />
-            </motion.div>
-            <div className="flex flex-col items-center gap-2">
-              <h2 className="text-xl font-black tracking-tighter uppercase">Initializing</h2>
-              <p className="text-muted-foreground animate-pulse text-xs font-bold tracking-[0.3em] uppercase">
-                Loading events...
-              </p>
-            </div>
-          </div>
-        )}
-
         <div className="border-border bg-card hidden w-70 shrink-0 flex-col gap-6 overflow-hidden border-r p-6 pb-0 lg:flex">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
@@ -554,6 +464,7 @@ const CalendarApp = () => {
         </div>
 
         <motion.div className="bg-background relative min-w-0 flex-1 p-1">
+          {loadError && <div role="status" className="text-muted-foreground px-3 py-1 text-xs">Unable to refresh events. Cached events remain available; retrying automatically.</div>}
           <MainCalendar
             selectedDate={selectedDate}
             setSelectedDate={setSelectedDate}
@@ -565,7 +476,7 @@ const CalendarApp = () => {
             onEventClick={handleSetSelectedEvent}
             searchQuery={searchQuery}
             filters={filters}
-            isLoading={isLoading}
+            isLoading={isLoading && events.length === 0}
           />
         </motion.div>
       </main>
@@ -589,6 +500,7 @@ const CalendarApp = () => {
 };
 
 export default function App() {
+  useEffect(() => { void loadCalendarEvents().catch(() => {}); }, []);
   return (
     <HelmetProvider>
       <Router>

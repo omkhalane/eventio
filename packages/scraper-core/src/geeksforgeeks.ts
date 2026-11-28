@@ -95,7 +95,7 @@ const fetchGfgApiListings = async () => {
   const results: Array<{ href: string; text: string; listUrl: string; apiItem: any }> = [];
   const seen = new Set<string>();
 
-  for (let pageNumber = 1; ; pageNumber += 1) {
+  for (let pageNumber = 1; pageNumber <= 50; pageNumber += 1) {
     const url = `https://practiceapi.geeksforgeeks.org/api/vr/events/?page_number=${pageNumber}&sub_type=all&type=all_events`;
     let json: any;
     try {
@@ -169,7 +169,7 @@ const collectEventCards = async () => {
   try {
     await page.goto(GFG_URL, { waitUntil: 'domcontentloaded', timeout: 120_000 });
 
-    while (true) {
+    for (let iteration = 0; iteration < 60; iteration++) {
       const button = page.getByText(/Load More Events/i).first();
       if ((await button.count()) === 0) {
         break;
@@ -292,7 +292,7 @@ export async function scrapeGeeksforgeeks(): Promise<ScrapedEventRecord[]> {
         apiItem.datetime ||
         null;
       const endTime = apiItem.end_time || apiItem.endTime || null;
-      const fallbackTime = new Date().toISOString();
+      
 
       return {
         sourcePlatformId: 'geeksforgeeks',
@@ -306,12 +306,12 @@ export async function scrapeGeeksforgeeks(): Promise<ScrapedEventRecord[]> {
           startTime:
             (startTime && new Date(startTime).toISOString()) ||
             parseGfgDate(card.text)?.toISOString() ||
-            fallbackTime,
+            null,
           endTime:
             (endTime && new Date(endTime).toISOString()) ||
             parseGfgDate(card.text)?.toISOString() ||
             (startTime && new Date(startTime).toISOString()) ||
-            fallbackTime,
+            null,
           canonicalUrl: card.href,
           sourceEvent: apiItem,
         },
