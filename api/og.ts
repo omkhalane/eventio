@@ -1,3 +1,5 @@
+import { createRequire } from 'node:module';
+
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { createElement as h } from 'react';
 
@@ -60,6 +62,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     );
 
     // Load the Node-compatible rendering export inside the handler, not during cold start.
+    // The current OG Node bundle contains a CommonJS WASM dependency. Supply
+    // Node's native require to its ESM interop shim before importing the bundle.
+    const runtime = globalThis as typeof globalThis & { require?: NodeRequire };
+    runtime.require ??= createRequire(process.cwd() + '/package.json');
     const { ImageResponse } = await import('@vercel/og');
     const png = Buffer.from(await new ImageResponse(image, { width: 1200, height: 630 }).arrayBuffer());
     res.setHeader('Content-Type', 'image/png');
