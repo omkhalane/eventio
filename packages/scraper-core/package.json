@@ -6,8 +6,8 @@
   "dependencies": {
     "@eventio/db": "workspace:*",
     "@eventio/observability": "workspace:*",
-    "playwright": "^1.63.0",
-    "zod": "^4.6.5"
+    "playwright": "^1.65.1",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "typescript": "^7.0.2"
