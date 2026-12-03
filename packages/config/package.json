@@ -4,8 +4,8 @@
   "type": "module",
   "main": "src/index.js",
   "dependencies": {
-    "zod": "^4.6.5",
-    "dotenv": "^18.0.4"
+    "zod": "^4.6.7",
+    "dotenv": "^18.0.10"
   },
   "devDependencies": {
     "typescript": "^7.0.2"
