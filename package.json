@@ -29,7 +29,7 @@
     "@eventio/scraper-core": "workspace:*",
     "@vercel/og": "^1.0.3",
     "drizzle-orm": "^0.45.4",
-    "lucide-react": "^1.84.0",
+    "lucide-react": "^1.88.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "sharp": "0.35.6"
@@ -41,7 +41,7 @@
     "@vercel/node": "^16.0.1",
     "drizzle-kit": "^0.31.11",
     "eslint": "^9.38.0",
-    "prettier": "^3.10.1",
+    "prettier": "^3.10.2",
     "typescript": "^5.9.3",
     "@eslint/js": "^9.38.0",
     "eslint-plugin-import": "^2.32.0",
