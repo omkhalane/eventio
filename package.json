@@ -27,21 +27,21 @@
     "@eventio/observability": "workspace:*",
     "@eventio/queue": "workspace:*",
     "@eventio/scraper-core": "workspace:*",
-    "@vercel/og": "^1.0.3",
+    "@vercel/og": "^1.4.0",
     "drizzle-orm": "^0.45.4",
-    "lucide-react": "^1.84.0",
+    "lucide-react": "^1.94.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "sharp": "0.35.6"
   },
   "devDependencies": {
-    "@types/node": "^26.6.11",
-    "@types/react": "^19.3.3",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@vercel/node": "^16.0.1",
     "drizzle-kit": "^0.31.11",
     "eslint": "^9.38.0",
-    "prettier": "^3.10.1",
+    "prettier": "^3.10.3",
     "typescript": "^5.9.3",
     "@eslint/js": "^9.38.0",
     "eslint-plugin-import": "^2.32.0",
@@ -51,7 +51,7 @@
     "eslint-plugin-simple-import-sort": "^14.0.0",
     "eslint-plugin-unused-imports": "^4.2.0",
     "globals": "^16.4.0",
-    "typescript-eslint": "^8.74.0"
+    "typescript-eslint": "^8.76.0"
   },
   "pnpm": {
     "overrides": {
