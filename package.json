@@ -29,7 +29,7 @@
     "@eventio/scraper-core": "workspace:*",
     "@vercel/og": "^1.4.0",
     "drizzle-orm": "^0.45.4",
-    "lucide-react": "^1.94.0",
+    "lucide-react": "^1.96.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "sharp": "0.35.6"
@@ -51,7 +51,7 @@
     "eslint-plugin-simple-import-sort": "^14.0.0",
     "eslint-plugin-unused-imports": "^4.2.0",
     "globals": "^16.4.0",
-    "typescript-eslint": "^8.76.0"
+    "typescript-eslint": "^8.77.0"
   },
   "pnpm": {
     "overrides": {
